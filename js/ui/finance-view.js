@@ -15,6 +15,7 @@ TwentyWar.ui.financeView = (() => {
     const s=settlement(p)
     const worth=money(g.quantity*g.unitPrice)
     const events=config.events.events
+    const reopened=TwentyWar.systems.zoos.notice(s,config)
     const details=s?.events.map(x=>{
       const e=events.find(y=>y.id===x.id)
       return e?`<p><b>${e.name}${x.target?' #'+(typeof x.code==='string'&&/^[A-Z0-9]+$/.test(x.code)?x.code:num(x.target)):''}</b>　${e.description}</p>`:''
@@ -38,7 +39,7 @@ TwentyWar.ui.financeView = (() => {
       <div class="line"><h3>第 ${p.currentRound} 回合 · 财政结算</h3><em>${p.crisisRound?'金圆券危机 · ':''}通胀 ${percent(p.inflation)}</em></div>
       ${s?`<div>上回合结余 ¥${num(s.opening)}　预算 +¥${num(s.budget)}　保管扣款 ¥${num(payments.cashPaid)}　开局余额 ¥${num(s.balance)}</div>
       <div>金价 ¥${num(s.oldGold)} → ¥${num(s.goldPrice)}　保管费 ¥${num(payments.storage)}　变现费 ¥${num(payments.saleFee)}　违约费 ¥${num(payments.defaultFee)}　扣黄金 ${num(payments.goldPaid)} ${o.goldUnit}</div>
-      <div>${details||'本回合未触发随机事件。'}</div>
+      <div>${details||(reopened?'':'本回合未触发随机事件。')}${reopened?'<p><b>'+reopened+'</b></p>':''}</div>
       <small>故障解除 ${s.recovered.length} 辆　失效移除 ${s.expired.length} 张</small>
       <details><summary>市场调价明细</summary><div class="tiger-table"><table><thead><tr><th>卡牌</th><th>上期</th><th>本期</th></tr></thead><tbody>${quotes}</tbody></table></div></details>`:'<p>本回合暂无结算记录。新局首回合沿用原始标价。</p>'}
       </article>

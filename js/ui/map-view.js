@@ -11,17 +11,20 @@ TwentyWar.ui.mapView = (() => {
     let source,focusPoint,scale=1,x=0,y=0
     return async function mount(host,p,developer=false,adjust){
       host.className='atlas'
+      const zoos=TwentyWar.systems.zoos
+      const open=r=>zoos.open(p,r)
       const current=p.selectedRegionId
       const locked=!!p.challenge
-      const modes=current&&!locked?challengeModes(p,config,a):[]
+      const modes=open(regions[current])&&!locked?challengeModes(p,config,a):[]
       const leaders=commanders(p,a)
       const cities=all.filter(r=>!r.source).map(r=>
-        `<button data-city="${r.id}" ${r.selectable&&!locked?'':'disabled'} class="${current===r.id?'active':''}">${r.name}</button>`).join('')
+        `<button data-city="${r.id}" ${open(r)&&!locked?'':'disabled'} class="${current===r.id?'active':''}">${r.name}${zoos.closed(p,r.id)?' · 重建中':''}</button>`).join('')
       host.innerHTML=`<div class="chart"><form class="locate"><input name="place" type="search" aria-label="搜索地区" placeholder="搜索省区或城市" list="places" required>
-        <datalist id="places">${all.filter(r=>r.selectable).map(r=>'<option value="'+t(r.name)+'"></option>').join('')}</datalist>
+        <datalist id="places">${all.filter(open).map(r=>'<option value="'+t(r.name)+'"></option>').join('')}</datalist>
         <button ${locked?'disabled':''}>选区并定位</button></form><div class="sheet">载入底图…</div>
         <div class="tools"><button aria-label="放大">＋</button><button aria-label="缩小">－</button><button>复位</button></div></div>
         <aside><h3>动物园区域</h3><nav aria-label="动物园区域">${cities}</nav>
+        <small>战后闭园，每回合独立重建 · ${Math.round(100*zoos.rate(p,config))}%</small><br>
         <small>区域情报　／　当前编组</small><h2>${regions[current]?.name??'尚未选区'}</h2>
         <section aria-live="polite"></section>
         ${locked?'':teamPanel(p,a,true)}
@@ -51,7 +54,7 @@ TwentyWar.ui.mapView = (() => {
           const normalize=name=>name.trim().toLowerCase().replaceAll('’',"'")
           const term=normalize(input.value)
           const labels=r=>[r.name,normalize(t(r.name))]
-          const found=all.filter(r=>r.selectable&&labels(r).some(label=>label.includes(term)))
+          const found=all.filter(r=>open(r)&&labels(r).some(label=>label.includes(term)))
           const region=found.find(r=>labels(r).includes(term))??(found.length===1?found[0]:null)
           if(!region){
             input.setCustomValidity(t(found.length?'请补全地区名称':'没有匹配的开放地区'))
@@ -81,6 +84,7 @@ TwentyWar.ui.mapView = (() => {
         const r=regions[id]
         if(!r){info.textContent=t('请选择省区或城市。');return}
         if(!r.selectable){info.textContent=t('澳门 · 本地区暂无可用的打虎场地。');return}
+        if(zoos.closed(p,id)){info.textContent=t(r.name+' · 重建中');return}
         const zone=r.battleEnvironment==='zoo'?'动物园':'野外'
         info.innerHTML=`<b>${r.name}</b> · ${zone}
           ${r.detentionRate?'<br>每人开局监禁基础概率 '+r.detentionRate*100+'%':''}
@@ -137,7 +141,18 @@ TwentyWar.ui.mapView = (() => {
           const id=shape.dataset.area
           const r=regions[id]
           shape.setAttribute('aria-label',t(r.name))
-          if(!r.selectable){shape.classList.add('closed');continue}
+          if(!open(r)){
+            shape.classList.add('closed')
+            shape.setAttribute('aria-disabled','true')
+            if(zoos.closed(p,id)){
+              const label=t(r.name+' · 重建中')
+              shape.setAttribute('aria-label',label)
+              shape.querySelector('title').textContent=label
+              shape.onpointerenter=()=>describe(id)
+              shape.onpointerleave=()=>describe(current)
+            }
+            continue
+          }
           if(id===current)shape.classList.add('chosen')
           shape.onpointerenter=()=>describe(id)
           shape.onpointerleave=()=>describe(current)
@@ -163,7 +178,7 @@ TwentyWar.ui.mapView = (() => {
           if(drag?.id!==e.pointerId)return
           const {area,moved}=drag
           drag=null
-          if(!locked&&!moved&&regions[area]?.selectable)commit('region',area)
+          if(!locked&&!moved&&open(regions[area]))commit('region',area)
         }
       }catch{
         sheet.textContent=t('底图加载失败，请使用上方选区列表或重新运行。')

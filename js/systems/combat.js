@@ -191,6 +191,7 @@ TwentyWar.systems.combat = (() => {
       p.result={...summary,units,log,tigers:b.tigers,checks:b.checks,immunity:b.immunity}
       game.roundHistory.push({...summary,units,log,losses:units.filter(x=>!x.end).map(x=>x.id),
         rawTigerKills:p.rawTigerKills,weightedScore:p.weightedScore})
+      TwentyWar.systems.zoos.close(p,config.regions[b.regionId])
       delete p.challenge
       a.validate(p)
       return game

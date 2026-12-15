@@ -776,5 +776,8 @@ TwentyWar.locales['es'] = {
   "已撤出": "Retirado",
   "请至少保留一个出兵单位，或选择撤退并结算。": "Deja al menos una unidad o retira a todo el grupo.",
   "确认撤出所选单位？本场不能返回，其他单位继续作战。": "¿Retirar las unidades elegidas? No volverán en este combate. El resto seguirá luchando.",
-  "虎种计分参数配置错误": "Parámetros de puntuación de tigres no válidos"
+  "虎种计分参数配置错误": "Parámetros de puntuación de tigres no válidos",
+  "重建中": "En obras",
+  "动物园已重建": "Zoológico reabierto",
+  "战后闭园，每回合独立重建": "Cierre tras el combate. Probabilidad de reapertura por zoológico y turno"
 }

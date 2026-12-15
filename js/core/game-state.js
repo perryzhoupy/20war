@@ -8,7 +8,7 @@ TwentyWar.core.gameState = (() => {
     return {saveVersion:3,gameId:crypto.randomUUID(),createdAt:now,updatedAt:now,rngSeed:seed,
       settings:{developer:false},roundHistory:[],
       playerState:{logistics:logisticsDefaults(),cash:config.economy.budget,currentRound:1,selectedRegionId:null,
-        priceIndex:1,crisisRound:null,inflation:sampleRange(config.economy.inflation,()=>random({rngSeed:~seed})),
+        priceIndex:1,crisisRound:null,closedZoos:[],inflation:sampleRange(config.economy.inflation,()=>random({rngSeed:~seed})),
         gold:{quantity:0,unitPrice:config.economy.prototype.goldStart},rawTigerKills:0,weightedScore:0,
         cards:[],nextId:1,conversions:0,prices:{},activeEffects:[],eventHistory:[]}}
   }

@@ -42,7 +42,7 @@ TwentyWar.ui.dashboard = (() => {
       const stat=(k,v)=>`<div>${k}<b>${v}</b></div>`
       overview.innerHTML=stat('战略回合',String(p.currentRound).padStart(2,'0'))+stat('现金余额','¥ '+p.cash)+
         stat(p.crisisRound?'高通胀':'通胀',percent(p.inflation))+stat('黄金市值','¥ '+money(p.gold.quantity*p.gold.unitPrice))+stat('累计击杀',p.rawTigerKills)+stat('加权得分',p.weightedScore)+stat('本回合预算','¥ '+config.economy.budget)+stat('部队人数',people.length)+stat('持有卡牌',list.length)+
-        `<label>编组区域<select id="region" ${(p.challenge||p.result)?"disabled":""}><option value="">未选区域</option>${Object.entries(config.regions).map(([k,v])=>`<option value="${k}" ${p.selectedRegionId===k?'selected':''} ${v.selectable?"":"disabled"}>${v.name}</option>`).join('')}</select></label>`
+        `<label>编组区域<select id="region" ${(p.challenge||p.result)?"disabled":""}><option value="">未选区域</option>${Object.entries(config.regions).map(([k,v])=>`<option value="${k}" ${p.selectedRegionId===k?'selected':''} ${TwentyWar.systems.zoos.open(p,v)?"":"disabled"}>${v.name}${TwentyWar.systems.zoos.closed(p,k)?' · 重建中':''}</option>`).join('')}</select></label>`
       overview.querySelector('select').onchange=e=>commit('region',e.target.value||null)
       const types=['全部',...new Set(Object.values(items).map(d=>d.type))]
       if(page===guidePage)types.push('老虎')

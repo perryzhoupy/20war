@@ -776,5 +776,8 @@ TwentyWar.locales['fr'] = {
   "已撤出": "Retiré",
   "请至少保留一个出兵单位，或选择撤退并结算。": "Gardez une unité ou battez en retraite.",
   "确认撤出所选单位？本场不能返回，其他单位继续作战。": "Retirer la sélection pour tout le combat ? Les autres continuent.",
-  "虎种计分参数配置错误": "Paramètres de score des tigres invalides"
+  "虎种计分参数配置错误": "Paramètres de score des tigres invalides",
+  "重建中": "En travaux",
+  "动物园已重建": "Zoo rouvert",
+  "战后闭园，每回合独立重建": "Fermeture après combat. Chance de réouverture par zoo et par tour"
 }

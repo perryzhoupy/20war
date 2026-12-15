@@ -17,7 +17,7 @@ TwentyWar.ui.menu = (() => {
     return `<div class="report"><select aria-label="查看回合" id="roundPicker">${options}</select>
       <h3>击杀 ${h.kills} / ${h.count}　加权得分 +${h.score}</h3>
       <p>累计击杀 ${safe(h.rawTigerKills)}　累计得分 ${safe(h.weightedScore)}　永久损失 ${h.units.filter(x=>!x.end).length}</p>
-      ${s?`<p>开局余额 ¥${safe(s.balance)}　保管费 ¥${safe(s.fees.storage)}　${safe(events||'无随机事件')}</p>`:''}
+      ${s?`<p>开局余额 ¥${safe(s.balance)}　保管费 ¥${safe(s.fees.storage)}　${safe([events,TwentyWar.systems.zoos.notice(s,config)].filter(Boolean).join(' · ')||'无随机事件')}</p>`:''}
       ${units?'<details><summary>参战单位</summary><ol>'+units+'</ol></details>':''}
       ${logs?'<details open><summary>战斗日志</summary><ol>'+logs+'</ol></details>':''}</div>`
   }

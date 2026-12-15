@@ -36,6 +36,7 @@ TwentyWar.systems.army = (() => {
     function validate(p){
       validateEconomy(p,config)
       validateAutomation(p,config)
+      TwentyWar.systems.zoos.validate(p,config)
       check(natural(p.nextId)&&p.nextId>0&&natural(p.conversions)&&validPrice(p.cash))
       check(p.selectedRegionId===null||typeof p.selectedRegionId==='string'&&config.regions[p.selectedRegionId]?.selectable)
       check(p.prices&&typeof p.prices==='object'&&!Array.isArray(p.prices))
@@ -152,7 +153,7 @@ TwentyWar.systems.army = (() => {
       if(action==='goldBuy'||action==='goldSell'){
         details=tradeGold(p,action,id,config)
       }else if(action==='region'){
-        check(id===null||typeof id==='string'&&config.regions[id]?.selectable)
+        check(id===null||typeof id==='string'&&TwentyWar.systems.zoos.open(p,config.regions[id]))
         p.selectedRegionId=id
         for(const card of p.cards)if(!allowed(p,card))card.vehicleId=null
       }else if(action==='buy'){

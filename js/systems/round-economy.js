@@ -56,6 +56,7 @@ TwentyWar.systems.roundEconomy = (() => {
     const fees=custody(p,e.gold)
     Object.assign(report,{inflation:p.inflation,prices:{...p.prices},goldPrice:p.gold.unitPrice,
       fees,balance:p.cash,delta:money(p.cash-report.opening)})
+    report.rebuiltZoos=TwentyWar.systems.zoos.rebuild(p,config,draw)
     p.eventHistory.push(report)
     validateEconomy(p,config)
   }

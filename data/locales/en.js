@@ -776,5 +776,8 @@ TwentyWar.locales['en'] = {
   "已撤出": "Withdrawn",
   "请至少保留一个出兵单位，或选择撤退并结算。": "Keep at least one unit or withdraw the entire squad.",
   "确认撤出所选单位？本场不能返回，其他单位继续作战。": "Withdraw selected units for the rest of this battle? Other units will stay in combat.",
-  "虎种计分参数配置错误": "Invalid tiger scoring parameters"
+  "虎种计分参数配置错误": "Invalid tiger scoring parameters",
+  "重建中": "Rebuilding",
+  "动物园已重建": "Zoo reopened",
+  "战后闭园，每回合独立重建": "Zoos close after battle. Each has a separate chance to reopen per turn"
 }

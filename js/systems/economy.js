@@ -23,6 +23,8 @@ TwentyWar.systems.economy = (() => {
       ||![...d.risk,d.penalty,o.residual,o.barterRatio,...Object.values(o.depreciation),...Object.values(e.gold)].every(probability)
       ||!positiveInt(d.fresh)||!positiveInt(d.grace)||!valid(d.attackBonus)||!valid(o.goldStart)||!o.goldStart
       ||Math.abs(e.gold.forced-e.gold.storage-e.gold.sellFee-e.gold.defaultFee)>1e-10)throw Error('经济配置错误')
+    const rates=config.events.zooRebuild
+    if(!probability(rates?.normal)||!probability(rates?.crisis))throw Error('事件配置错误')
     for(const event of config.events.events){
       if(!probability(event.probability)||!positiveInt(event.fromRound)
         ||!['crisis','disable','remove'].includes(event.effect)

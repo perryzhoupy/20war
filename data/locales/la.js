@@ -776,5 +776,8 @@ TwentyWar.locales['la'] = {
   "已撤出": "Revocatus",
   "请至少保留一个出兵单位，或选择撤退并结算。": "Saltem unum relinque aut omnes revoca et rationes confice.",
   "确认撤出所选单位？本场不能返回，其他单位继续作战。": "Revocare electos? Hoc proelio redire non poterunt. Ceteri pugnabunt.",
-  "虎种计分参数配置错误": "Ratio praemii tigrium vitiosa"
+  "虎种计分参数配置错误": "Ratio praemii tigrium vitiosa",
+  "重建中": "Reficitur",
+  "动物园已重建": "Vivarium rursus apertum",
+  "战后闭园，每回合独立重建": "Post pugnam clauduntur. Singulis vivariis sua sors quoque tempore"
 }

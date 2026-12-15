@@ -16,6 +16,7 @@ TwentyWar.ui.resultView = (() => {
     return `<article class="brief report">
       <div class="line"><h3>${config.regions[b.regionId].name} · ${safe(b.outcome)}</h3><em>+${b.score} 分</em></div>
       <div>${b.commanded?'微操出兵 · ':''}战斗 ${b.turns} 轮　击杀 ${b.kills} / ${b.count}　区域系数 ×${b.scoreCoefficient}　累计击杀 ${p.rawTigerKills}　累计得分 ${p.weightedScore}</div>
+      ${TwentyWar.systems.zoos.closed(p,b.regionId)?'<p>动物园 · 重建中</p>':''}
       <div>${summary}　监禁 ${p.cards.filter(x=>x.detainedUntil>p.currentRound).length}</div>
       <details open><summary>我方战况</summary><div class="tiger-table"><table><thead><tr><th>参战单位</th><th>编组</th><th>生命 / 耐久</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div></details>
       <details><summary>虎群与击杀归属</summary><div class="tiger-table"><table><tbody>${tigers}</tbody></table></div></details>

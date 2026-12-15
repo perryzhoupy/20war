@@ -79,7 +79,7 @@ TwentyWar.systems.challenge = (() => {
     const region=config.regions[p.selectedRegionId]
     if(p.result)throw Error('本回合已结算')
     if(p.challenge)throw Error('已有备战记录，请先返回编组')
-    if(!region?.selectable)throw Error('请先选择开放区域')
+    if(!TwentyWar.systems.zoos.open(p,region))throw Error('请先选择开放区域')
     if(!positive(count)||count>config.tigers.maxChallenge)throw Error('挑战数量须为正整数，上限 '+config.tigers.maxChallenge)
     const draw=()=>{
       const n=rng(game)
@@ -131,7 +131,7 @@ TwentyWar.systems.challenge = (() => {
       if(detained.length&&(!p.result||detained.some(c=>c.detainedUntil!==p.currentRound+1)))fail()
       return
     }
-    if(!config.regions[b.regionId]?.selectable||b.regionId!==p.selectedRegionId||b.round!==p.currentRound
+    if(!TwentyWar.systems.zoos.open(p,config.regions[b.regionId])||b.regionId!==p.selectedRegionId||b.round!==p.currentRound
       ||!positive(b.count)||b.count>config.tigers.maxChallenge||!Array.isArray(b.tigers)||b.tigers.length!==b.count
       ||(b.seed>>>0)!==b.seed||!Number.isFinite(b.scoreCoefficient)||b.scoreCoefficient<=0
       ||!Array.isArray(b.checks)||typeof b.immunity!=='boolean'
