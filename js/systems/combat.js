@@ -1,0 +1,327 @@
+TwentyWar.systems.combat = (() => {
+  'use strict'
+  const {commandQueue} = TwentyWar.systems.command
+  const {army} = TwentyWar.systems.army
+  const {runRules} = TwentyWar.systems.automation
+  const {startEconomy} = TwentyWar.systems.roundEconomy
+  const {random} = TwentyWar.core.gameState
+  const {available,validateChallenge,releaseDetained} = TwentyWar.systems.challenge
+  const {deployed} = TwentyWar.systems.deployment
+  const {damage} = TwentyWar.systems.combatConfig
+
+  function initialize(card,a,c,draw){
+    const profile=c.profiles[a.def(card).profile??card.cardId]
+    if(!profile)return
+    if(card.hp===null){
+      const variable=a.person(card)||a.def(card).type==='动物'
+      for(const [key,n] of Object.entries(profile)){
+        card.stats[key]=variable&&n?Math.max(1,Math.round(n*(1+c.variation*(draw()*2-1)))):n
+      }
+      card.hp=card.stats.hp
+    }
+    if(card.cardId==='dogcart')initialize(card.parts.find(x=>x.cardId==='dog'),a,c,draw)
+  }
+
+  function battleStats(p,a,c,card,dose){
+    const stats={...card.stats}
+    const passengers=a.crew(p,card).filter(x=>available(p,x))
+    if(card.cardId==='horse'&&passengers.length)stats.attack=0
+    if(card.cardId==='dogcart'){
+      const dog=card.parts.find(x=>x.cardId==='dog')
+      stats.attack=passengers.length?0:dog.stats.attack*a.def(card).emptyPower
+    }
+    for(const id of card.equipmentIds){
+      const bonus=c.equipment[a.get(p,id).cardId]
+      if(bonus)for(const [k,v] of Object.entries(bonus))stats[k]+=v
+    }
+    const mount=a.get(p,card.vehicleId)
+    if(mount&&available(p,mount)&&a.ready(p,mount)){
+      stats.speed+=c.rideSpeed[mount.cardId]??0
+      if(card.cardId==='cho'&&mount.cardId==='horse')stats[c.mountedBasis]*=1+a.def(card).mountedBonus
+    }
+    if(card.condition==='injured'||card.injuredUntil>p.currentRound)stats.attack*=c.injuredAttack
+    if(card.doseEffect==='boost')stats.attack+=dose.attackBonus
+    if(card.doseEffect==='adverse')stats.attack*=dose.penalty
+    return stats
+  }
+
+  function challengeModes(source,config,a){
+    const p=structuredClone(source),c=config.combat
+    const allies=deployed(p,a)
+    const reference=config.tigers.species[c.difficulty.reference].baseStats
+    const power=(hp,s)=>Math.sqrt(hp*s.attack*(c.damage.scale+s.defense))
+    let strength=0
+    for(const x of allies){
+      if(allies.some(v=>v.cardId==='tank'&&v.instanceId===x.vehicleId))continue
+      // Use mean attributes for new units without rolling or consuming the game seed.
+      initialize(x,a,c,()=>0.5)
+      strength+=power(x.hp,battleStats(p,a,c,x,config.economy.prototype.dose))
+    }
+    if(!strength)return []
+    const modes=c.difficulty.modes
+    let count=0
+    return modes.map((mode,i)=>{
+      const estimate=Math.round(strength*mode.factor/power(reference.hp,reference))
+      count=Math.min(config.tigers.maxChallenge-modes.length+i+1,Math.max(count+1,estimate))
+      return {...mode,count}
+    })
+  }
+
+  function fight(source,config,a,rng=random){
+    return startBattle(source,config,a,rng).finish()
+  }
+
+  function startBattle(source,config,a,rng=random,manual=false){
+    const game=structuredClone(source)
+    const p=game.playerState,b=p.challenge,c=config.combat
+    if(!b||p.result)throw Error('请先生成本回合虎群')
+    a.validate(p)
+    validateChallenge(p,config,a)
+    const seed=game.rngSeed
+    const draw=()=>{
+      const n=rng(game)
+      if(!Number.isFinite(n)||n<0||n>=1)throw Error('随机数越界')
+      return n
+    }
+    const pick=list=>c.target==='first'?list[0]:list[Math.floor(draw()*list.length)]
+    const allies=deployed(p,a,b.personnel)
+    for(const x of allies)initialize(x,a,c,draw)
+    const activeMount=x=>allies.find(v=>v.instanceId===x.vehicleId&&v.isAlive)
+    const stats=x=>battleStats(p,a,c,x,config.economy.prototype.dose)
+    const withdrawn=new Set(),rides=new Map()
+    const exposed=x=>x.isAlive&&!withdrawn.has(x)&&activeMount(x)?.cardId!=='tank'
+    const able=x=>exposed(x)&&stats(x).attack>0
+    const log=[]
+    let turn=0
+    const label=x=>x.tigerTypeId?config.tigers.species[x.tigerTypeId].name+' #'+x.instanceId.split('-').at(-1):a.name(x)
+    const record=text=>log.push([turn,text])
+    const units=allies.map(x=>({id:x.instanceId,code:a.code(x),name:label(x),start:x.hp,max:x.stats.hp,stats:stats(x),vehicleId:x.vehicleId,rideCode:x.vehicleId?a.code(a.get(p,x.vehicleId)):null}))
+    function lose(x){
+      if(!x.isAlive)return
+      x.isAlive=false
+      x.hp=0
+      const vehicle=a.def(x).type==='载具'
+      x.condition=vehicle?'destroyed':'dead'
+      record(label(x)+(vehicle?' 摧毁':' 阵亡'))
+      if(x.cardId==='lao')p.conversions++
+      for(const rider of a.crew(p,x)){
+        if(x.cardId==='tank'&&allies.includes(rider))lose(rider)
+        rider.vehicleId=null
+      }
+    }
+    // One independent risk check per animal at deployment.
+    for(const dog of allies.filter(x=>['dog','dogcart'].includes(x.cardId))){
+      const crew=a.crew(p,dog).filter(x=>available(p,x))
+      const targets=crew.length?crew:allies.filter(x=>a.person(x)&&exposed(x))
+      if(!targets.length)continue
+      const risk=c.dogRisk
+      const roll=draw()/(crew.length>a.def(dog).seats?risk.overload:1)
+      if(roll>=risk.death+risk.injury)continue
+      const victim=pick(targets)
+      record(label(dog)+' 误伤 '+label(victim))
+      if(roll<risk.death)lose(victim)
+      else victim.injuredUntil=p.currentRound+risk.injuryTurns
+    }
+
+    const enemies=b.tigers.slice()
+    const order=[...allies,...enemies].map(unit=>({unit,speed:(unit.actualStats??stats(unit)).speed}))
+      .sort((x,y)=>y.speed-x.speed).map(x=>x.unit)
+    function strike(unit,target){
+      const tiger=!!unit.tigerTypeId
+      const intro=label(unit)+' → '+label(target)
+      if(draw()>=c.hit[tiger?'tiger':'ally']){
+        record(intro+' · 未命中')
+        return
+      }
+      const attack=tiger?unit.actualStats.attack:stats(unit).attack
+      const defense=tiger?stats(target).defense:target.actualStats.defense
+      const amount=damage(attack,defense,draw(),c)
+      const key=tiger?'hp':'currentHp'
+      const loss=Math.min(amount,target[key])
+      target[key]-=loss
+      record(intro+' · 命中 −'+loss+'，剩余 '+target[key])
+      if(tiger){
+        if(!target.hp)lose(target)
+        else target.condition=a.def(target).type==='载具'?'damaged':'injured'
+      }else if(!target.currentHp){
+        target.isAlive=false
+        target.killedBy=unit.instanceId
+        enemies.splice(enemies.indexOf(target),1)
+        record(label(unit)+' 击杀 '+label(target))
+      }
+    }
+
+    const command=manual?commandQueue({allies,enemies,able,exposed,stats,strike,record,label,pick,withdrawn}):null
+    function withdraw(ids){
+      if(finished||!command?.active()||!command.between())throw Error('只能在微操轮末撤退')
+      const queue=allies.filter(able)
+      const selected=new Set(Array.isArray(ids)?ids:[])
+      const leaving=queue.filter(x=>selected.has(x.instanceId))
+      if(!leaving.length||leaving.length!==ids.length)throw Error('出兵队列无效')
+      if(leaving.length===queue.length)throw Error('请至少保留一个出兵单位，或选择撤退并结算。')
+      for(const x of leaving){
+        withdrawn.add(x)
+        record(label(x)+' · 已撤出')
+      }
+      // Riders and mounts separate for this battle only.
+      for(const rider of allies){
+        const mount=activeMount(rider)
+        if(mount&&withdrawn.has(mount)!==withdrawn.has(rider)){
+          rides.set(rider,mount)
+          rider.vehicleId=null
+        }
+      }
+      command.reset()
+    }
+    function settle(retreated=false){
+      for(const [i,x] of allies.entries()){
+        if(withdrawn.has(x))units[i].withdrawn=true
+        Object.assign(units[i],{end:x.hp,condition:x.injuredUntil>p.currentRound&&x.isAlive?'injured':x.condition})
+      }
+      p.cards=p.cards.filter(x=>x.isAlive)
+      const kills=b.tigers.filter(t=>!t.isAlive).length
+      const score=Number((kills*b.scoreCoefficient).toFixed(8))
+      p.rawTigerKills+=kills
+      p.weightedScore=Number((p.weightedScore+score).toFixed(8))
+      const outcome=retreated?'主动撤退':!enemies.length?'胜利':!allies.some(able)?'无可用攻击单位':'达到战斗轮次上限'
+      for(const [rider,mount] of rides)if(rider.isAlive&&mount.isAlive)rider.vehicleId=mount.instanceId
+      const summary={round:p.currentRound,regionId:b.regionId,count:b.count,scoreCoefficient:b.scoreCoefficient,
+        kills,score,turns:turn,outcome,seed,endSeed:game.rngSeed}
+      if(command?.started())summary.commanded=true
+      p.result={...summary,units,log,tigers:b.tigers,checks:b.checks,immunity:b.immunity}
+      game.roundHistory.push({...summary,units,log,losses:units.filter(x=>!x.end).map(x=>x.id),
+        rawTigerKills:p.rawTigerKills,weightedScore:p.weightedScore})
+      delete p.challenge
+      a.validate(p)
+      return game
+    }
+
+    // Only the cursor moves between actions. Dead units remain in the stable order.
+    let cursor=order.length,finished,skipped=null
+    const over=()=>!enemies.length||!allies.some(able)
+    const canAct=unit=>unit.tigerTypeId?unit.isAlive:able(unit)
+    function handoff(){
+      if(turn&&!command.between()){
+        cursor=0
+        skipped=command.played
+      }
+    }
+    function step(){
+      if(finished)return true
+      if(command?.active()&&!over()){
+        if(!turn||command.between())turn++
+        command.act()
+        if(!command.active())handoff()
+        if(!over()&&!(turn===c.maxTurns&&command.empty())){
+          if(command.active()&&command.empty())command.reset()
+          return false
+        }
+        finished=settle()
+        return true
+      }
+      while(!over()){
+        if(cursor===order.length){
+          if(turn>=c.maxTurns)break
+          turn++
+          skipped=null
+          cursor=0
+        }
+        const unit=order[cursor++]
+        if(skipped?.has(unit)||!canAct(unit))continue
+        strike(unit,pick(unit.tigerTypeId?allies.filter(exposed):enemies))
+        if(!over()&&(cursor<order.length||turn<c.maxTurns))return false
+        break
+      }
+      finished=settle()
+      return true
+    }
+    function retreat(){
+      if(finished||!command?.between())throw Error('只能在微操轮末撤退')
+      if(command.active())command.release('主动撤退')
+      else record('主动撤退')
+      finished=settle(true)
+      return finished
+    }
+    function finish(){
+      if(!finished&&command?.active()){
+        command.release('已交给自动战斗')
+        handoff()
+      }
+      while(!step()){}
+      return finished
+    }
+    function view(){
+      return {turn,done:!!finished,log:structuredClone(log),...command?.view()}
+    }
+    return {step,finish,retreat,withdraw,view,arrange:command?.arrange,insert:command?.insert,
+      advance:()=>{
+        do{if(step())return true}while(!command||(command.active()&&!command.waiting()&&!command.between()))
+        return false
+      }}
+
+  }
+
+  function skipRound(source,config,rng=random){
+    const p=source.playerState
+    if(p.challenge||p.result)throw Error('当前无法跳过')
+    const game=structuredClone(source)
+    game.roundHistory.push({round:p.currentRound,regionId:p.selectedRegionId,outcome:'跳过',count:0,
+      kills:0,score:0,units:[],losses:[],log:[],rawTigerKills:p.rawTigerKills,weightedScore:p.weightedScore})
+    return advance(game,config,rng)
+  }
+
+  function nextRound(source,config,rng=random){
+    const game=structuredClone(source)
+    const p=game.playerState
+    if(!p.result||p.result.round!==p.currentRound)throw Error('没有可结束的战斗')
+    delete p.result
+    return advance(game,config,rng)
+  }
+
+  function advance(game,config,rng){
+    const p=game.playerState
+    p.currentRound++
+    releaseDetained(p)
+    p.conversions=0
+    p.selectedRegionId=null
+    startEconomy(p,config,()=>rng(game))
+    for(const x of p.cards){
+      if(config.cards.items[x.cardId].regions)x.vehicleId=null
+      if(x.injuredUntil<=p.currentRound)delete x.injuredUntil
+      delete x.supportUses
+    }
+    p.logistics.automation.used=[]
+    if(p.logistics.automation.mode==='paused')p.logistics.automation.mode='on'
+    game.playerState=runRules(p,army(config),config,'round')
+    return game
+  }
+
+  function validateResult(p,config){
+    const fail=()=>{throw Error('战斗存档损坏')}
+    const natural=n=>Number.isSafeInteger(n)&&n>=0
+    if(!natural(p.rawTigerKills)||!Number.isFinite(p.weightedScore)||p.weightedScore<0)fail()
+    function card(x){
+      if(x.hp!==null&&(!natural(x.hp)||!x.hp||!natural(x.stats?.hp)||x.hp>x.stats.hp||
+        ![x.stats.attack,x.stats.defense,x.stats.speed].every(natural)))fail()
+      if(x.parts)x.parts.forEach(card)
+    }
+    p.cards.forEach(card)
+    const b=p.result
+    if(!b)return
+    if(p.challenge||!config.regions[b.regionId]?.selectable||b.regionId!==p.selectedRegionId||
+       b.round!==p.currentRound||!natural(b.turns)||!natural(b.kills)||!natural(b.count)||!b.count||
+       !Number.isFinite(b.scoreCoefficient)||b.scoreCoefficient<=0||b.score!==Number((b.kills*b.scoreCoefficient).toFixed(8))||
+       !natural(b.seed)||!Array.isArray(b.log)||!Array.isArray(b.units)||!Array.isArray(b.tigers)||
+       b.tigers.length!==b.count||b.tigers.filter(t=>!t.isAlive).length!==b.kills)fail()
+    const ids=new Set(b.units.map(u=>u.id))
+    if(ids.size!==b.units.length||b.units.some(u=>!natural(u.id)||!natural(u.start)||!natural(u.end)||u.end>u.start))fail()
+    for(const [i,t] of b.tigers.entries()){
+      if(t.instanceId!=='t-'+b.round+'-'+(i+1)||!Object.hasOwn(config.tigers.species,t.tigerTypeId)||
+        !natural(t.actualStats?.hp)||!natural(t.currentHp)||t.currentHp>t.actualStats.hp||
+        t.isAlive!==(t.currentHp>0)||(t.isAlive?t.killedBy!==null:!ids.has(t.killedBy)))fail()
+    }
+    if(b.log.some(entry=>!Array.isArray(entry)||!natural(entry[0])||typeof entry[1]!=='string'))fail()
+  }
+
+  return {battleStats, challengeModes, fight, startBattle, skipRound, nextRound, validateResult}
+})()
