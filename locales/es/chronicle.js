@@ -1,0 +1,30 @@
+TwentyWar.data.regionTexts['es'].chronicle = {
+  "events": "Eventos",
+  "memorial": "Memorial",
+  "bio": "Biografía",
+  "service": "Hoja de servicio",
+  "joined": "Turno de ingreso",
+  "turns": "Turnos de servicio",
+  "wounds": "Batallas con daños",
+  "care": "Curas o reparaciones",
+  "times": "Veces",
+  "partial": "Los informes antiguos pueden estar incompletos",
+  "empty": "Sin bajas",
+  "closure": "Cierre del zoo",
+  "rebuild": "Reconstrucción del zoo",
+  "detention": "Detención inicial",
+  "closureText": "El zoo local cierra al terminar la batalla.",
+  "rebuildText": "Cada zoo tiene su propia oportunidad por turno. La crisis la reduce.",
+  "detentionText": "En Mongolia, algunos personajes pueden ser detenidos antes del combate y quedar fuera.",
+  "related": "Enlaces",
+  "frequency": "Batallas",
+  "from": "Desde el turno",
+  "fallen": "Turno de baja",
+  "people": {
+    "lao": "Chiang Kai-shek dirigió la Academia de Whampoa desde 1924.",
+    "mei": "Soong Mei-ling se casó con Chiang Kai-shek en 1927. En 1943 pidió apoyo para China ante el Congreso de EE. UU.",
+    "young": "Chiang Ching-kuo, hijo de Chiang Kai-shek, volvió de la URSS en 1937.",
+    "tyson": "Lin Sen presidió el Gobierno Nacional desde finales de 1931 hasta su muerte en Chongqing en 1943.",
+    "cho": "Choibalsan fue primer ministro de Mongolia desde 1939. Aliado de la URSS, participó en la dirección de purgas políticas masivas."
+  }
+}
