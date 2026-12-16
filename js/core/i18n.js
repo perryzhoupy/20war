@@ -104,5 +104,5 @@ TwentyWar.core.i18n = (() => {
     }
   }
 
-  return {languages, detectLanguage, loadLanguages, setLanguage, format, t, displayNumbers, localize, languagePicker}
+  return {currentLanguage:()=>locale,languages, detectLanguage, loadLanguages, setLanguage, format, t, displayNumbers, localize, languagePicker}
 })()

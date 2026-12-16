@@ -28,7 +28,7 @@
     const rules=army(config)
     const validate=p=>{rules.validate(p);validateChallenge(p,config,rules);validateResult(p,config)}
     const store=saves(localStorage,validate)
-    const draw=dashboard(config,rules,(...args)=>run(()=>{
+    const draw=dashboard(config,rules,()=>state.roundHistory,(...args)=>run(()=>{
       if(args[0]==='skip')return commit(skipRound(state,config),'已跳过战斗 · 新回合已结算')
       if(args[0]==='fight'){
         const mode=state.playerState.challenge?null:challengeModes(state.playerState,config,rules).find(m=>m.id===args[1])
@@ -42,7 +42,7 @@
       if(args[0]==='cancel')return commit(cancelPreparation(state),'已撤销备战并恢复随机种子')
       if(args[0]==='logistics')return commit({...state,playerState:executePlan(state.playerState,rules,config,args[1])},'后勤操作已记录')
       const cursor={rngSeed:state.rngSeed}
-      const playerState=rules.apply(state.playerState,args[0],args[1],args[2],()=>random(cursor))
+      const playerState=rules.apply(state.playerState,args[0],args[1],args[2],()=>random(cursor),state.settings.developer)
       commit({...state,...cursor,playerState},args[0]==='rules'?'后勤规则已保存':'操作成功 · 已自动保存')
     }))
     const panel=el('panel')
@@ -54,12 +54,14 @@
     }
     function show(next,msg){
       const changed=state&&state.gameId!==next.gameId
+      const betrayal=changed||state?.playerState.currentRound!==next.playerState.currentRound
+        ?TwentyWar.ui.financeView.betrayalNotice(next.playerState,config):''
       const count=state&&!changed?next.playerState.logistics.log.slice(state.playerState.logistics.log.length).filter(e=>e.rule).length:0
       state=next
       draw(state.playerState,state.settings.developer,changed?'总览':null)
       el('params').hidden=!state.settings.developer
       el('params').textContent=JSON.stringify({seed:state.rngSeed,...config},null,2)
-      report(count?msg+' · 已检查规则 '+count:msg)
+      report((betrayal?betrayal+'　':'')+msg+(count?' · 已检查规则 '+count:''))
     }
     const commit=(next,msg)=>show(store.write(next),msg)
     function replace(next,msg){
@@ -85,7 +87,7 @@
         return openMenu()
       }
       panel.close()
-      if(op==='图鉴')draw(state.playerState,state.settings.developer,'卡牌图鉴')
+      if(op==='图鉴')draw(state.playerState,state.settings.developer,'图鉴')
       const id={'调试':'debug','新局':'fresh','导出':'download','导入':'upload'}[op]
       if(id)el(id).click()
     })

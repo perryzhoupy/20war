@@ -16,7 +16,17 @@ TwentyWar.core.saveManager = (() => {
       game.playerState.logistics.automation=automationDefaults()
       game.saveVersion=3
     }
-    if(game?.saveVersion!==3) throw Error('不支持的存档版本，请使用 v1 / v2 / v3')
+    if(game?.saveVersion===3&&game.playerState){
+      const legacy=game.playerState
+      legacy.conversions={[TwentyWar.data.abilities.legacyPool]:legacy.conversions}
+      legacy.pool=TwentyWar.systems.abilities.snapshot(TwentyWar.data.cards.items,TwentyWar.data.pool)
+      for(const c of legacy.cards??[])if(c.doseEffect){
+        c.doseId=TwentyWar.data.abilities.legacyConsumable
+        c.effectUntil=legacy.currentRound
+      }
+      game.saveVersion=4
+    }
+    if(game?.saveVersion!==4)throw Error('不支持的存档版本')
     const p=game.playerState
     if(!game.gameId || !Number.isFinite(Date.parse(game.createdAt)) || !Number.isFinite(Date.parse(game.updatedAt))
       || (game.rngSeed>>>0)!==game.rngSeed || typeof game.settings?.developer!=='boolean'

@@ -16,20 +16,20 @@ TwentyWar.systems.economy = (() => {
   }
 
   function checkEconomy(config){
-    const e=config.economy,o=e.prototype,d=o.dose
+    const e=config.economy,o=e.prototype
     const range=pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite)&&pair[0]<=pair[1]
-    if(![e.inflation,o.crisisInflation,o.goldVariation,d.risk].every(range)
+    if(![e.inflation,o.crisisInflation,o.goldVariation].every(range)
       ||e.inflation[0]<0||o.crisisInflation[0]<=e.inflation[1]||o.goldVariation[0]<=-1
-      ||![...d.risk,d.penalty,o.residual,o.barterRatio,...Object.values(o.depreciation),...Object.values(e.gold)].every(probability)
-      ||!positiveInt(d.fresh)||!positiveInt(d.grace)||!valid(d.attackBonus)||!valid(o.goldStart)||!o.goldStart
+      ||![o.residual,o.barterRatio,...Object.values(e.gold)].every(probability)
+      ||!valid(o.goldStart)||!o.goldStart
       ||Math.abs(e.gold.forced-e.gold.storage-e.gold.sellFee-e.gold.defaultFee)>1e-10)throw Error('经济配置错误')
     const rates=config.events.zooRebuild
     if(!probability(rates?.normal)||!probability(rates?.crisis))throw Error('事件配置错误')
     for(const event of config.events.events){
       if(!probability(event.probability)||!positiveInt(event.fromRound)
         ||!['crisis','disable','remove'].includes(event.effect)
-        ||(event.effect==='disable'&&!positiveInt(event.duration))
-        ||(event.effect==='remove'&&!probability(event.supportReduction)))throw Error('事件配置错误 '+event.id)
+        ||(event.scope==='individual'&&event.effect!=='remove')
+        ||(event.effect==='disable'&&!positiveInt(event.duration)))throw Error('事件配置错误 '+event.id)
     }
   }
 
@@ -51,13 +51,17 @@ TwentyWar.systems.economy = (() => {
         ||!entry.fees||!entry.oldPrices||!entry.prices||!Array.isArray(entry.recovered)||!Array.isArray(entry.expired)))throw Error("结算记录错误")
     }
     for(const c of p.cards){
-      if(c.doseEffect!==undefined&&!['boost','adverse'].includes(c.doseEffect))throw Error('消耗品存档错误')
+      if(c.extraDoses&&(!Array.isArray(c.extraDoses)||!config.cards.items[c.doseId]?.abilities.consumable?.stackable))throw Error('消耗品存档错误')
+      for(const v of TwentyWar.systems.consumables.effects(c)){
+        if(!['boost','adverse'].includes(v.result)||v.id!==c.doseId||!config.cards.items[v.id]?.abilities.consumable||
+          !positiveInt(v.until)||v.until<p.currentRound)throw Error('消耗品存档错误')
+      }
       if(c.disabledUntilRound!=null&&!positiveInt(c.disabledUntilRound))throw Error('停用期限错误')
     }
   }
 
   function doseState(p,card,config){
-    const d=config.economy.prototype.dose
+    const d=config.cards.items[card.cardId].abilities.consumable
     const age=p.currentRound-card.acquiredRound
     const left=d.fresh-age
     if(left>0)return {stage:'fresh',left,risk:0}
@@ -71,7 +75,7 @@ TwentyWar.systems.economy = (() => {
     const id=card.cardId
     const item=config.cards.items[id]
     const age=p.currentRound-(card.acquiredRound??p.currentRound)
-    const factor=item.exempt?1:Math.max(o.residual,(1-(o.depreciation[id]??0))**age)
+    const factor=item.exempt?1:Math.max(o.residual,(1-(item.economy.depreciation??0))**age)
     // Keep the age of existing materials when assembling old assets.
     const base=card.parts?card.parts.reduce((total,x)=>total+depreciated(p,x,config,price),0):price(p,id)
     return money(Math.min(base,price(p,id)*factor))

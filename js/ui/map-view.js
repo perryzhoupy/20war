@@ -5,12 +5,20 @@ TwentyWar.ui.mapView = (() => {
   const {challengeModes} = TwentyWar.systems.combat
   const {teamPanel,teamCommand} = TwentyWar.ui.deploymentView
   const {distribution} = TwentyWar.ui.challengeView
-  function mapView(config,commit,a){
+  function mapView(config,commit,a,history){
+    let exploring=false
     const regions=config.regions
     const all=Object.values(regions)
     let source,focusPoint,scale=1,x=0,y=0
-    return async function mount(host,p,developer=false,adjust){
+    return async function mount(host,p,developer=false,adjust,locate){
+      if(locate){scale=3;focusPoint=regions[locate].point}
       host.className='atlas'
+      const {labels,chronicle}=TwentyWar.ui.regionGuide.atlas()
+      const stats=TwentyWar.systems.exploration.summarize(history(),config)
+      const visits=id=>stats[id]?.battles??0
+      const palette=['#e3dfcf','#c6dfd0','#91bca9','#538f80','#26594e']
+      const band=n=>n===0?0:Math.min(palette.length-1,1+Math.floor(Math.log2(n)))
+      const legend=palette.map((color,i)=>`<span><i style="background:${color}"></i>${['0','1','2–3','4–7','8+'][i]}</span>`).join('')
       const zoos=TwentyWar.systems.zoos
       const open=r=>zoos.open(p,r)
       const current=p.selectedRegionId
@@ -23,8 +31,11 @@ TwentyWar.ui.mapView = (() => {
         <datalist id="places">${all.filter(open).map(r=>'<option value="'+t(r.name)+'"></option>').join('')}</datalist>
         <button ${locked?'disabled':''}>选区并定位</button></form><div class="sheet">载入底图…</div>
         <div class="tools"><button aria-label="放大">＋</button><button aria-label="缩小">－</button><button>复位</button></div></div>
-        <aside><h3>动物园区域</h3><nav aria-label="动物园区域">${cities}</nav>
-        <small>战后闭园，每回合独立重建 · ${Math.round(100*zoos.rate(p,config))}%</small><br>
+        <aside><div class="survey" translate="no">
+          <label><input type="checkbox" data-survey ${exploring?'checked':''}> ${chronicle.frequency} · ${Object.keys(stats).length} / ${all.filter(r=>r.selectable).length}</label>
+          <div class="survey-key">${labels.battles} ${legend}</div>
+        </div><h3>动物园区域</h3><nav aria-label="动物园区域">${cities}</nav>
+        <small translate="no">${chronicle.rebuildText}${developer?' · '+Math.round(100*zoos.rate(p,config))+'%':''}</small><br>
         <small>区域情报　／　当前编组</small><h2>${regions[current]?.name??'尚未选区'}</h2>
         <section aria-live="polite"></section>
         ${locked?'':teamPanel(p,a,true)}
@@ -38,7 +49,7 @@ TwentyWar.ui.mapView = (() => {
           <label>战斗方式<select name="combatMode" ${!modes.length?'disabled':''}>
             <option value="auto">自动战斗</option><option value="manual" ${leaders?'':'disabled'}>微操出兵</option>
           </select></label>
-          <small>可行动老蒋 ${leaders} · ${leaders?'开局后复核资格':'微操需要能独立行动的参战老蒋'}</small>
+          <small>指挥官 ${leaders} · ${leaders?'开局后复核资格':'微操需要可行动的指挥官'}</small>
           <small>${!current?'选区后可挑战。':!modes.length?'当前没有可攻击的单位。':'按当前兵力估算，结束后自动保存。'} 跳过会正常结算本回合。</small>
           <button type="submit">${modes.length?'开始战斗':'跳过本回合'}</button>`}
         </form>
@@ -84,13 +95,29 @@ TwentyWar.ui.mapView = (() => {
         const r=regions[id]
         if(!r){info.textContent=t('请选择省区或城市。');return}
         if(!r.selectable){info.textContent=t('澳门 · 本地区暂无可用的打虎场地。');return}
-        if(zoos.closed(p,id)){info.textContent=t(r.name+' · 重建中');return}
+        const tally=exploring?' · '+labels.battles+' '+visits(id):''
+        if(zoos.closed(p,id)){info.textContent=t(r.name+' · 重建中')+tally;return}
         const zone=r.battleEnvironment==='zoo'?'动物园':'野外'
-        info.innerHTML=`<b>${r.name}</b> · ${zone}
-          ${r.detentionRate?'<br>每人开局监禁基础概率 '+r.detentionRate*100+'%':''}
+        info.innerHTML=`<b>${r.name}</b> · ${zone}${tally}
+          ${developer&&r.detentionRate?'<br>每人开局监禁基础概率 '+r.detentionRate*100+'%':''}
           ${developer?'<br><small>区域系数 ×'+r.scoreCoefficient.toFixed(2)+'<br>'+distribution(r,config)+'</small>':''}`
         localize(info)
+        const description=document.createElement('p')
+        description.setAttribute('translate','no')
+        info.append(description)
+        TwentyWar.ui.regionGuide.describe(description,r,true)
       }
+      function paintLayer(){
+        host.classList.toggle('surveying',exploring)
+        for(const el of host.querySelectorAll('[data-area],[data-city]')){
+          const id=el.dataset.area??el.dataset.city
+          if(!regions[id]?.selectable)continue
+          el.style.setProperty('--visited',palette[band(visits(id))])
+          if(el.dataset.city)el.dataset.visits=visits(id)
+        }
+      }
+      const toggle=host.querySelector('[data-survey]')
+      toggle.onchange=()=>{exploring=toggle.checked;paintLayer();describe(current)}
       describe(current)
       host.querySelectorAll('[data-city]').forEach(button=>{
         button.onclick=()=>commit('region',button.dataset.city)
@@ -157,6 +184,7 @@ TwentyWar.ui.mapView = (() => {
           shape.onpointerenter=()=>describe(id)
           shape.onpointerleave=()=>describe(current)
         }
+        paintLayer()
         let drag
         svg.onpointerdown=e=>{
           if(e.button!==0||drag)return

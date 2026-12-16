@@ -9,6 +9,20 @@ TwentyWar.ui.financeView = (() => {
     return p.eventHistory.findLast(x=>x?.action==='settlement'&&x.round===p.currentRound)
   }
 
+  function eventLabel(x,config){
+    const e=config.events.events.find(y=>y.id===x.id)
+    if(!e)return ''
+    const code=typeof x.code==='string'&&/^[A-Z0-9]+$/.test(x.code)?x.code:num(x.target)
+    if(e.id==='betrayal'){
+      const name=config.cards.items[x.cardId]?.name??config.cards.items.lao?.name
+      if(name&&code!=='—')return e.name+' · '+name+' #'+code
+    }
+    return e.name+(x.target?' #'+code:'')
+  }
+  function betrayalNotice(p,config){
+    return settlement(p)?.events.filter(x=>x.id==='betrayal').map(x=>eventLabel(x,config)).join('、')??''
+  }
+
   function financeView(p,config,a){
     const {gold:g}=p
     const {prototype:o,gold:fees}=config.economy
@@ -18,7 +32,7 @@ TwentyWar.ui.financeView = (() => {
     const reopened=TwentyWar.systems.zoos.notice(s,config)
     const details=s?.events.map(x=>{
       const e=events.find(y=>y.id===x.id)
-      return e?`<p><b>${e.name}${x.target?' #'+(typeof x.code==='string'&&/^[A-Z0-9]+$/.test(x.code)?x.code:num(x.target)):''}</b>　${e.description}</p>`:''
+      return e?`<p><b>${eventLabel(x,config)}</b>　${e.description}</p>`:''
     }).join('')
     const quotes=s?Object.entries(s.prices).map(([id,n])=>
       `<tr><td>${config.cards.items[id]?.name??'—'}</td><td>¥${num(s.oldPrices[id])}</td><td>¥${num(n)}</td></tr>`).join(''):''
@@ -46,5 +60,5 @@ TwentyWar.ui.financeView = (() => {
       ${p.crisisRound?`<article class="brief"><h3>以物换钱</h3><small>${format('第 {0} 回合起开放。暂按现价 {1} 回收，交出后移除资产。请比较普通售价。',p.crisisRound,percent(o.barterRatio))}</small>${offers||'暂无可兑换资产'}</article>`:''}`
   }
 
-  return {percent, settlement, financeView}
+  return {percent, settlement, financeView, eventLabel, betrayalNotice}
 })()

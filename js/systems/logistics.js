@@ -6,7 +6,7 @@ TwentyWar.systems.logistics = (() => {
 
   const validSupport=s=>s&&['ratio','missing'].includes(s.order)&&Number.isSafeInteger(s.keep)&&s.keep>=0
   const jobs=['heal','repair','equip','deploy','auto']
-  const reasons=['没有可用辅助次数','无需治疗或维修','没有可分配的闲置装备','无可用装备槽','保留原留守','保留美龄','排除虎式坦克','保留老蒋','达到人数上限','待乘员','不可出战','暂无卡牌','未满足条件','本回合已自动恢复','闲置库存不足']
+  const reasons=['保留美龄','保留老蒋','排除虎式坦克','没有可用辅助次数','无需治疗或维修','没有可分配的闲置装备','无可用装备槽','保留原留守','保留辅助单位','排除防护载具','保留指挥官','达到人数上限','待乘员','不可出战','暂无卡牌','未满足条件','本回合已自动恢复','闲置库存不足']
   function validateLogistics(p){
     const l=p.logistics
     const validName=s=>typeof s==='string'&&!/[<>&]/.test(s)
@@ -48,7 +48,7 @@ TwentyWar.systems.logistics = (() => {
         const free=[]
         for(const c of people){
           const taken=c.equipmentIds.filter(id=>a.def(a.get(p,id)).type===type).length
-          for(let i=taken;i<count;i++)free.push(c)
+          for(let i=taken;i<a.slots(c)[type];i++)free.push(c)
         }
         vacancies.set(type,free.reverse())
       }
@@ -60,15 +60,14 @@ TwentyWar.systems.logistics = (() => {
       }
       if(!rows.length)log(null,null,0,'没有可分配的闲置装备')
     }else{
-      const limit=config.combat.support.uses
-      const helpers=p.cards.filter(c=>c.cardId==='mei'&&active(c)&&a.support(p,c)&&(c.supportUses??0)<limit)
+      const helpers=p.cards.filter(c=>active(c)&&a.canSupport(p,c))
       helpers.splice(Math.max(0,helpers.length-keep))
       const priority=c=>order==='ratio'?c.hp/c.stats.hp:c.hp-c.stats.hp
       const targets=p.cards.filter(c=>c.isAlive&&a.needsSupport(c)&&(!conditions.filter||conditions.filter(c))&&(a.def(c).type==='载具')===(job==='repair'))
         .sort((x,y)=>priority(x)-priority(y))
       for(const dest of targets){
         if(conditions.used?.has(dest.instanceId)){log(null,dest,0,'本回合已自动恢复');continue}
-        const helper=helpers.find(c=>(a.get(draft,c.instanceId).supportUses??0)<limit)
+        const helper=helpers.find(c=>a.canSupport(draft,a.get(draft,c.instanceId),a.get(draft,dest.instanceId)))
         if(!helper){log(null,dest,0,'没有可用辅助次数');continue}
         draft=a.apply(draft,'heal',helper.instanceId,dest.instanceId)
         log(helper,dest,a.get(draft,dest.instanceId).hp-dest.hp)

@@ -14,7 +14,10 @@ TwentyWar.systems.automation = (() => {
       job==='repair'?{all:'全部载具'}:{all:'全部闲置装备'}
     for(const [id,card] of Object.entries(config.cards.items)){
       if(job==='heal'?['人物','动物'].includes(card.type):
-        job==='repair'?card.type==='载具':config.cards.options.slots[card.type])groups[id]=card.name
+        job==='repair'?card.type==='载具':config.cards.options.slots[card.type]){
+        groups[id]=card.name
+        for(const k of card.tags)groups['tag-'+k]='# '+(TwentyWar.data.abilities.tagLabels[k]??k)
+      }
     }
     cache.set(job,Object.freeze(groups))
     scopeCache.set(config.cards,cache)
@@ -64,7 +67,7 @@ TwentyWar.systems.automation = (() => {
     if(rule.fieldOnly&&c.reserve)return false
     if(rule.scope==='people')return a.person(c)
     if(rule.scope==='animals')return a.def(c).type==='动物'
-    return rule.scope==='all'||c.cardId===rule.scope
+    return rule.scope==='all'||c.cardId===rule.scope||a.def(c).tags.some(k=>'tag-'+k===rule.scope)
   }
 
   // Preview and automatic runs simulate the very same ordered transactions.
@@ -76,7 +79,7 @@ TwentyWar.systems.automation = (() => {
     for(const [index,rule] of state.rules.entries()){
       if(!rule.enabled||rule.phase!==phase)continue
       const filter=c=>matches(rule,a,c)&&c.hp*100<c.stats.hp*rule.threshold
-      const gear=c=>rule.scope==='all'||rule.scope===c.cardId
+      const gear=c=>rule.scope==='all'||rule.scope===c.cardId||a.def(c).tags.some(k=>'tag-'+k===rule.scope)
       const options=rule.job==='equip'?{gear,minStock:rule.threshold,fieldOnly:rule.fieldOnly}:{filter,used}
       const result=plan(draft,a,config,rule.job,{},options)
       const entry={...result.entry,rule:{...rule},priority:index+1}

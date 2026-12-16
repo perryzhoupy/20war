@@ -9,39 +9,51 @@ TwentyWar.systems.combat = (() => {
   const {deployed} = TwentyWar.systems.deployment
   const {damage} = TwentyWar.systems.combatConfig
 
-  function initialize(card,a,c,draw){
-    const profile=c.profiles[a.def(card).profile??card.cardId]
+  function draftAnimal(card,a){
+    const draft=a.def(card).abilities.draftAnimal
+    return draft&&card.parts.find(x=>x.cardId===draft.part)
+  }
+
+  function initialize(card,a,draw){
+    const {baseStats:profile,variation}=a.def(card).combat??{}
     if(!profile)return
     if(card.hp===null){
-      const variable=a.person(card)||a.def(card).type==='动物'
-      for(const [key,n] of Object.entries(profile)){
-        card.stats[key]=variable&&n?Math.max(1,Math.round(n*(1+c.variation*(draw()*2-1)))):n
+      // Keep seeded rolls stable when card fields are reordered.
+      for(const key of ['hp','attack','defense','speed']){
+        const n=profile[key]
+        card.stats[key]=variation&&n?Math.max(1,Math.round(n*(1+variation*(draw()*2-1)))):n
       }
       card.hp=card.stats.hp
     }
-    if(card.cardId==='dogcart')initialize(card.parts.find(x=>x.cardId==='dog'),a,c,draw)
+    const animal=draftAnimal(card,a)
+    if(animal)initialize(animal,a,draw)
   }
 
-  function battleStats(p,a,c,card,dose){
+  function battleStats(p,a,c,card,turn=1,enemy){
     const stats={...card.stats}
     const passengers=a.crew(p,card).filter(x=>available(p,x))
-    if(card.cardId==='horse'&&passengers.length)stats.attack=0
-    if(card.cardId==='dogcart'){
-      const dog=card.parts.find(x=>x.cardId==='dog')
-      stats.attack=passengers.length?0:dog.stats.attack*a.def(card).emptyPower
-    }
+    const {draftAnimal:draft,passiveWhenRidden,modifiers=[]}=a.def(card).abilities
+    if(passiveWhenRidden&&passengers.length)stats.attack=0
+    if(draft)stats.attack=passengers.length?0:draftAnimal(card,a).stats.attack*draft.emptyPower
     for(const id of card.equipmentIds){
-      const bonus=c.equipment[a.get(p,id).cardId]
+      const bonus=a.def(a.get(p,id)).combat?.equipmentBonus
       if(bonus)for(const [k,v] of Object.entries(bonus))stats[k]+=v
     }
     const mount=a.get(p,card.vehicleId)
     if(mount&&available(p,mount)&&a.ready(p,mount)){
-      stats.speed+=c.rideSpeed[mount.cardId]??0
-      if(card.cardId==='cho'&&mount.cardId==='horse')stats[c.mountedBasis]*=1+a.def(card).mountedBonus
+      stats.speed+=a.def(mount).combat.rideSpeed??0
     }
+    const active=modifiers.filter(({when:w={}})=>
+      (!w.mount||mount?.cardId===w.mount&&available(p,mount)&&a.ready(p,mount))&&
+      (!w.equipment||card.equipmentIds.some(id=>a.get(p,id).cardId===w.equipment))&&
+      (!w.region||w.region===p.selectedRegionId)&&(!w.turn||w.turn===turn)&&
+      (!w.tiger||w.tiger===enemy?.tigerTypeId)&&
+      (!w.ally||p.cards.some(x=>x.cardId===w.ally&&!x.reserve&&x.isAlive&&available(p,x)))&&
+      (w.belowHp===undefined||card.hp<card.stats.hp*w.belowHp))
+    for(const m of active)stats[m.stat]+=m.add??0
+    for(const m of active)stats[m.stat]*=1+(m.rate??0)
     if(card.condition==='injured'||card.injuredUntil>p.currentRound)stats.attack*=c.injuredAttack
-    if(card.doseEffect==='boost')stats.attack+=dose.attackBonus
-    if(card.doseEffect==='adverse')stats.attack*=dose.penalty
+    if(card.doseEffect)TwentyWar.systems.consumables.apply(stats,card,a.items)
     return stats
   }
 
@@ -52,10 +64,10 @@ TwentyWar.systems.combat = (() => {
     const power=(hp,s)=>Math.sqrt(hp*s.attack*(c.damage.scale+s.defense))
     let strength=0
     for(const x of allies){
-      if(allies.some(v=>v.cardId==='tank'&&v.instanceId===x.vehicleId))continue
+      if(allies.some(v=>a.def(v).abilities.crewIndependentAction===false&&v.instanceId===x.vehicleId))continue
       // Use mean attributes for new units without rolling or consuming the game seed.
-      initialize(x,a,c,()=>0.5)
-      strength+=power(x.hp,battleStats(p,a,c,x,config.economy.prototype.dose))
+      initialize(x,a,()=>0.5)
+      strength+=power(x.hp,battleStats(p,a,c,x))
     }
     if(!strength)return []
     const modes=c.difficulty.modes
@@ -85,17 +97,25 @@ TwentyWar.systems.combat = (() => {
     }
     const pick=list=>c.target==='first'?list[0]:list[Math.floor(draw()*list.length)]
     const allies=deployed(p,a,b.personnel)
-    for(const x of allies)initialize(x,a,c,draw)
+    for(const x of allies)initialize(x,a,draw)
     const activeMount=x=>allies.find(v=>v.instanceId===x.vehicleId&&v.isAlive)
-    const stats=x=>battleStats(p,a,c,x,config.economy.prototype.dose)
+    const stats=(x,enemy)=>battleStats(p,a,c,x,turn||1,enemy)
     const withdrawn=new Set(),rides=new Map()
-    const exposed=x=>x.isAlive&&!withdrawn.has(x)&&activeMount(x)?.cardId!=='tank'
-    const able=x=>exposed(x)&&stats(x).attack>0
+    const crewRules=x=>a.items[activeMount(x)?.cardId]?.abilities
+    const present=x=>x.isAlive&&!withdrawn.has(x)
+    const exposed=x=>present(x)&&!crewRules(x)?.crewProtection
+    const able=x=>present(x)&&crewRules(x)?.crewIndependentAction!==false&&stats(x).attack>0
+    const leader=x=>a.def(x).abilities.command&&able(x)&&crewRules(x)?.crewCommandEnabled!==false
     const log=[]
+    const encountered=new Map()
     let turn=0
     const label=x=>x.tigerTypeId?config.tigers.species[x.tigerTypeId].name+' #'+x.instanceId.split('-').at(-1):a.name(x)
     const record=text=>log.push([turn,text])
-    const units=allies.map(x=>({id:x.instanceId,code:a.code(x),name:label(x),start:x.hp,max:x.stats.hp,stats:stats(x),vehicleId:x.vehicleId,rideCode:x.vehicleId?a.code(a.get(p,x.vehicleId)):null}))
+    // Keep absentees out of combat, casualty totals and service history.
+    const detainedNames=b.checks.filter(x=>x.detained).map(x=>label(a.get(p,x.id)))
+    for(const name of detainedNames)record(name+' · 监禁')
+    const wounded=new Set()
+    const units=allies.map(x=>({id:x.instanceId,cardId:x.cardId,acquiredRound:x.acquiredRound,code:a.code(x),name:label(x),start:x.hp,max:x.stats.hp,stats:stats(x),vehicleId:x.vehicleId,rideCode:x.vehicleId?a.code(a.get(p,x.vehicleId)):null}))
     function lose(x){
       if(!x.isAlive)return
       x.isAlive=false
@@ -103,24 +123,25 @@ TwentyWar.systems.combat = (() => {
       const vehicle=a.def(x).type==='载具'
       x.condition=vehicle?'destroyed':'dead'
       record(label(x)+(vehicle?' 摧毁':' 阵亡'))
-      if(x.cardId==='lao')p.conversions++
+      TwentyWar.systems.conversion.grant(p,a.def(x))
       for(const rider of a.crew(p,x)){
-        if(x.cardId==='tank'&&allies.includes(rider))lose(rider)
+        if(a.def(x).abilities.crewLossOnDestruction&&allies.includes(rider))lose(rider)
         rider.vehicleId=null
       }
     }
     // One independent risk check per animal at deployment.
-    for(const dog of allies.filter(x=>['dog','dogcart'].includes(x.cardId))){
-      const crew=a.crew(p,dog).filter(x=>available(p,x))
+    for(const unit of allies){
+      const risk=a.def(draftAnimal(unit,a)??unit).abilities.friendlyFire
+      if(!risk)continue
+      const crew=a.crew(p,unit).filter(x=>available(p,x))
       const targets=crew.length?crew:allies.filter(x=>a.person(x)&&exposed(x))
       if(!targets.length)continue
-      const risk=c.dogRisk
-      const roll=draw()/(crew.length>a.def(dog).seats?risk.overload:1)
+      const roll=draw()/(crew.length>a.def(unit).seats?risk.overload:1)
       if(roll>=risk.death+risk.injury)continue
       const victim=pick(targets)
-      record(label(dog)+' 误伤 '+label(victim))
+      record(label(unit)+' 误伤 '+label(victim))
       if(roll<risk.death)lose(victim)
-      else victim.injuredUntil=p.currentRound+risk.injuryTurns
+      else {wounded.add(victim);victim.injuredUntil=p.currentRound+risk.injuryTurns}
     }
 
     const enemies=b.tigers.slice()
@@ -128,13 +149,15 @@ TwentyWar.systems.combat = (() => {
       .sort((x,y)=>y.speed-x.speed).map(x=>x.unit)
     function strike(unit,target){
       const tiger=!!unit.tigerTypeId
+      const foe=tiger?unit:target
+      encountered.set(foe.instanceId,foe.tigerTypeId)
       const intro=label(unit)+' → '+label(target)
       if(draw()>=c.hit[tiger?'tiger':'ally']){
         record(intro+' · 未命中')
         return
       }
-      const attack=tiger?unit.actualStats.attack:stats(unit).attack
-      const defense=tiger?stats(target).defense:target.actualStats.defense
+      const attack=tiger?unit.actualStats.attack:stats(unit,target).attack
+      const defense=tiger?stats(target,unit).defense:target.actualStats.defense
       const amount=damage(attack,defense,draw(),c)
       const key=tiger?'hp':'currentHp'
       const loss=Math.min(amount,target[key])
@@ -142,7 +165,7 @@ TwentyWar.systems.combat = (() => {
       record(intro+' · 命中 −'+loss+'，剩余 '+target[key])
       if(tiger){
         if(!target.hp)lose(target)
-        else target.condition=a.def(target).type==='载具'?'damaged':'injured'
+        else {wounded.add(target);target.condition=a.def(target).type==='载具'?'damaged':'injured'}
       }else if(!target.currentHp){
         target.isAlive=false
         target.killedBy=unit.instanceId
@@ -151,7 +174,7 @@ TwentyWar.systems.combat = (() => {
       }
     }
 
-    const command=manual?commandQueue({allies,enemies,able,exposed,stats,strike,record,label,pick,withdrawn}):null
+    const command=manual?commandQueue({leader,allies,enemies,able,exposed,stats,strike,record,label,pick,withdrawn}):null
     function withdraw(ids){
       if(finished||!command?.active()||!command.between())throw Error('只能在微操轮末撤退')
       const queue=allies.filter(able)
@@ -174,9 +197,11 @@ TwentyWar.systems.combat = (() => {
       command.reset()
     }
     function settle(retreated=false){
+      const credit=new Map()
+      for(const t of b.tigers)if(!t.isAlive)credit.set(t.killedBy,(credit.get(t.killedBy)??0)+1)
       for(const [i,x] of allies.entries()){
         if(withdrawn.has(x))units[i].withdrawn=true
-        Object.assign(units[i],{end:x.hp,condition:x.injuredUntil>p.currentRound&&x.isAlive?'injured':x.condition})
+        Object.assign(units[i],{kills:credit.get(x.instanceId)??0,wounded:wounded.has(x),end:x.hp,condition:x.injuredUntil>p.currentRound&&x.isAlive?'injured':x.condition})
       }
       p.cards=p.cards.filter(x=>x.isAlive)
       const kills=b.tigers.filter(t=>!t.isAlive).length
@@ -188,8 +213,14 @@ TwentyWar.systems.combat = (() => {
       const summary={round:p.currentRound,regionId:b.regionId,count:b.count,scoreCoefficient:b.scoreCoefficient,
         kills,score,turns:turn,outcome,seed,endSeed:game.rngSeed}
       if(command?.started())summary.commanded=true
+      if(detainedNames.length)summary.detainedNames=detainedNames
       p.result={...summary,units,log,tigers:b.tigers,checks:b.checks,immunity:b.immunity}
-      game.roundHistory.push({...summary,units,log,losses:units.filter(x=>!x.end).map(x=>x.id),
+      game.roundHistory.push({...summary,units,log,
+        detentions:detainedNames.length,
+        closedZoo:TwentyWar.systems.zoos.isZoo(config.regions[b.regionId]),
+        peopleLost:allies.filter(x=>!x.isAlive&&a.person(x)).length,
+        encounters:[...encountered.values()],
+        losses:units.filter(x=>!x.end).map(x=>x.id),
         rawTigerKills:p.rawTigerKills,weightedScore:p.weightedScore})
       TwentyWar.systems.zoos.close(p,config.regions[b.regionId])
       delete p.challenge
@@ -283,13 +314,17 @@ TwentyWar.systems.combat = (() => {
     const p=game.playerState
     p.currentRound++
     releaseDetained(p)
-    p.conversions=0
     p.selectedRegionId=null
     startEconomy(p,config,()=>rng(game))
+    const definitions=new Map(p.cards.map(x=>[x.instanceId,config.cards.items[x.cardId]]))
     for(const x of p.cards){
-      if(config.cards.items[x.cardId].regions)x.vehicleId=null
+      const r=config.cards.items[x.cardId].restrictions
+      const mount=definitions.get(x.vehicleId)?.restrictions
+      if(r.deploymentRegions||r.regionTags||r.environment||mount?.regionTags||mount?.deploymentRegions||mount?.environment)x.vehicleId=null
       if(x.injuredUntil<=p.currentRound)delete x.injuredUntil
       delete x.supportUses
+      delete x.healUses
+      delete x.repairUses
     }
     p.logistics.automation.used=[]
     if(p.logistics.automation.mode==='paused')p.logistics.automation.mode='on'
@@ -315,6 +350,7 @@ TwentyWar.systems.combat = (() => {
        !natural(b.seed)||!Array.isArray(b.log)||!Array.isArray(b.units)||!Array.isArray(b.tigers)||
        b.tigers.length!==b.count||b.tigers.filter(t=>!t.isAlive).length!==b.kills)fail()
     const ids=new Set(b.units.map(u=>u.id))
+    if(b.detainedNames!==undefined&&(!Array.isArray(b.detainedNames)||b.detainedNames.some(n=>typeof n!=='string')))fail()
     if(ids.size!==b.units.length||b.units.some(u=>!natural(u.id)||!natural(u.start)||!natural(u.end)||u.end>u.start))fail()
     for(const [i,t] of b.tigers.entries()){
       if(t.instanceId!=='t-'+b.round+'-'+(i+1)||!Object.hasOwn(config.tigers.species,t.tigerTypeId)||
@@ -324,5 +360,5 @@ TwentyWar.systems.combat = (() => {
     if(b.log.some(entry=>!Array.isArray(entry)||!natural(entry[0])||typeof entry[1]!=='string'))fail()
   }
 
-  return {battleStats, challengeModes, fight, startBattle, skipRound, nextRound, validateResult}
+  return {initialize,battleStats, challengeModes, fight, startBattle, skipRound, nextRound, validateResult}
 })()

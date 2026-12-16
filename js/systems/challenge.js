@@ -52,8 +52,14 @@ TwentyWar.systems.challenge = (() => {
     return c.isAlive===true && !(c.disabledUntilRound>=p.currentRound) && !(c.detainedUntil>p.currentRound)
   }
 
-  function exempt(p){
-    return p.cards.some(c=>c.cardId==='cho'&&!c.reserve&&available(p,c))
+  function protection(p,a){
+    return p.cards.filter(c=>!c.reserve&&available(p,c)&&a.allowed(p,c)).flatMap(c=>{
+      const rule=a.def(c).abilities.regionalImmunity
+      return rule?.detention.includes(p.selectedRegionId)?[{c,...rule}]:[]
+    })
+  }
+  function exempt(p,a){
+    return protection(p,a).some(r=>!r.self&&!r.types&&(r.reduction??1)===1)
   }
 
   function eligible(p,a){
@@ -87,12 +93,14 @@ TwentyWar.systems.challenge = (() => {
       return n
     }
     const seed=game.rngSeed
-    const immunity=region.id==='mongolia'&&exempt(p)
+    const immunity=exempt(p,a),guards=protection(p,a)
     const checks=[],personnel=[]
     for(const c of eligible(p,a)){
-      if(region.detentionRate&&!immunity){
+      let risk=region.detentionRate
+      for(const r of guards)if((!r.self||r.c===c)&&(!r.types||r.types.includes(a.def(c).type)))risk*=1-(r.reduction??1)
+      if(risk){
         const roll=draw()
-        const detained=roll<region.detentionRate
+        const detained=roll<risk
         checks.push({id:c.instanceId,roll,detained})
         if(detained){
           c.detainedUntil=p.currentRound+1

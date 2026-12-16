@@ -13,11 +13,12 @@ TwentyWar.ui.menu = (() => {
     const logs=h.log.map(([turn,line])=>`<li><small>${turn?'第 '+turn+' 轮':'开局'}</small> ${safe(line)}</li>`).join('')
     const units=h.units.map(u=>`<li>${safe(u.name)}　${u.start} → ${u.end}${!u.end?' · 永久损失':''}</li>`).join('')
     const s=game.playerState.eventHistory.find(x=>x.round===h.round&&x.action==='settlement')
-    const events=s?.events.map(x=>config.events.events.find(e=>e.id===x.id)?.name).filter(Boolean).join('、')
+    const events=s?.events.map(x=>TwentyWar.ui.financeView.eventLabel(x,config)).filter(Boolean).join('、')
     return `<div class="report"><select aria-label="查看回合" id="roundPicker">${options}</select>
       <h3>击杀 ${h.kills} / ${h.count}　加权得分 +${h.score}</h3>
       <p>累计击杀 ${safe(h.rawTigerKills)}　累计得分 ${safe(h.weightedScore)}　永久损失 ${h.units.filter(x=>!x.end).length}</p>
       ${s?`<p>开局余额 ¥${safe(s.balance)}　保管费 ¥${safe(s.fees.storage)}　${safe([events,TwentyWar.systems.zoos.notice(s,config)].filter(Boolean).join(' · ')||'无随机事件')}</p>`:''}
+      ${h.detentions?'<div class="detained-name">监禁 '+h.detentions+(h.detainedNames?' · '+h.detainedNames.map(safe).join('、'):'')+'</div>':''}
       ${units?'<details><summary>参战单位</summary><ol>'+units+'</ol></details>':''}
       ${logs?'<details open><summary>战斗日志</summary><ol>'+logs+'</ol></details>':''}</div>`
   }
@@ -52,7 +53,7 @@ TwentyWar.ui.menu = (() => {
       <p>开发模式显示种子、配置与各地虎种概率。存档和排行榜仅保存在本机。</p>`
     return `<h2${game.settings.title?' translate="no"':''}>${title}</h2><p>第 ${p.currentRound} 回合 · ¥${p.cash} · 击杀 ${p.rawTigerKills} · 得分 ${p.weightedScore}</p>
       <nav><button class="active" data-menu="继续">继续游戏</button><button data-menu="新局">新游戏</button>
-      <button data-menu="图鉴" ${p.challenge||p.result?'disabled':''}>卡牌图鉴</button>
+      <button data-menu="图鉴" ${p.challenge||p.result?'disabled':''}>图鉴</button>
       <button data-menu="导出">导出存档</button><button data-menu="导入">导入存档</button></nav>
       <p>首次游玩可从采购市场开始，或先查看规则说明。</p>`
   }

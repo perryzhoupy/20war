@@ -31,8 +31,9 @@ TwentyWar.ui.rosterControls = (() => {
     function view(p,active){
       if(previous!==p||!active)picked.clear()
       previous=p
-      if(kind&&!p.cards.some(x=>x.cardId===kind))kind=''
-      const visible=p.cards.filter(c=>matches(c)&&(!kind||kind===c.cardId)&&(!status||statuses[status](c,p)))
+      const inKind=c=>!kind||kind===c.cardId||kind.startsWith('tag-')&&def(c).tags.includes(kind.slice(4))
+      if(kind&&!p.cards.some(inKind))kind=''
+      const visible=p.cards.filter(c=>matches(c)&&inKind(c)&&(!status||statuses[status](c,p)))
       const selected=()=>visible.filter(c=>picked.has(c.instanceId))
       const name=a.name
       const total=cards=>money(cards.reduce((sum,c)=>sum+a.sale(p,c),0))
@@ -59,7 +60,7 @@ TwentyWar.ui.rosterControls = (() => {
           let hasGear=false
           const gear=Object.entries(items).filter(([,d])=>slots[d.type]).map(([id,d])=>{
             const stock=p.cards.filter(x=>x.cardId===id&&!owner(p,x)).length
-            const fits=cards.every(c=>allowed(p,c)&&c.equipmentIds.filter(ref=>def(a.get(p,ref)).type===d.type).length<slots[d.type])
+            const fits=cards.every(c=>allowed(p,c)&&c.equipmentIds.filter(ref=>def(a.get(p,ref)).type===d.type).length<a.slots(c)[d.type])
             if(fits&&stock>=n)hasGear=true
             return stock?option(id,d.name+' × '+stock+(!fits?'（槽位或区域受限）':stock<n?'（不足）':''),null,!fits||stock<n):''
           }).filter(Boolean)
@@ -67,7 +68,7 @@ TwentyWar.ui.rosterControls = (() => {
           commands+=action('dismiss','批量解雇')
         }else if(cards.every(c=>!person(c))){
           if(cards.every(c=>owner(p,c)))commands+=action('detach','批量卸下')
-          const blocked=cards.some(c=>c.cardId==='dose'&&doseState(p,c,config).stage!=='fresh')
+          const blocked=cards.some(c=>def(c).economy.sellable===false||def(c).abilities.consumable&&doseState(p,c,config).stage!=='fresh')
           commands+=action('sell',blocked?'含禁售卡牌':'批量出售 +¥'+total(cards),blocked)
         }else if(!commands)commands='<small>请选择人物、动物或载具调整出战队伍。</small>'
         return head+'<nav class="commands">'+commands+'</nav>'
@@ -77,12 +78,14 @@ TwentyWar.ui.rosterControls = (() => {
           const count=p.cards.filter(x=>!type||def(x).type===type).length
           return `<button data-op="category" data-id="${type}" aria-pressed="${category===type}" class="${category===type?'active':''}">${type||'全部'} ${count}</button>`
         }).join('')
+        const tags=[...new Set(p.cards.filter(matches).flatMap(c=>def(c).tags))]
+          .map(k=>option('tag-'+k,'# '+t(TwentyWar.data.abilities.tagLabels[k]??k),kind)).join('')
         const kinds=Object.entries(items).map(([id,d])=>{
           const count=p.cards.filter(x=>x.cardId===id).length
           return count&&(!category||d.type===category)?option(id,d.name+' × '+count,kind):''
         }).join('')
         return teamPanel(p,a)+`<nav class="categories">${categories}</nav><nav class="narrow">
-          <label>卡牌 <select data-op="kind">${option('','全部卡牌',kind)}${kinds}</select></label>
+          <label>卡牌 <select data-op="kind">${option('','全部卡牌',kind)}${kinds}${tags}</select></label>
           <label>状态 <select data-op="status">${option('','全部状态',status)}${Object.keys(statuses).map(s=>option(s,s,status)).join('')}</select></label>
           <button data-op="resetRoster">重置筛选</button></nav>
           <div id="bulkBar">${controls()}</div>`

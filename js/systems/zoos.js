@@ -37,5 +37,5 @@ TwentyWar.systems.zoos = (() => {
   function notice(report,config){
     return (report?.rebuiltZoos??[]).map(id=>config.regions[id].name+' · 动物园已重建').join(' / ')
   }
-  return {closed,open,rate,validate,close,rebuild,notice}
+  return {isZoo,closed,open,rate,validate,close,rebuild,notice}
 })()

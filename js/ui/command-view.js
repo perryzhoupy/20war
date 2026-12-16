@@ -52,7 +52,7 @@ TwentyWar.ui.commandView = (() => {
     const logs=s.log.slice().reverse().map(([n,text])=>`<li><small>${n?'第 '+n+' 轮':'开局'}</small>${text}</li>`).join('')
     const roster=x=>`<div class="duel-detail"><b>${x.name}</b> · HP ${x.hp} / ${x.stats.hp} · ${stats(x)} ${x.cardId?' · 回队额度 '+(x.credits??(s.between?0:'—')):''}</div>`
     return `<div class="line command-head"><h2 id="commandTitle">${s.started?'第 '+s.turn+' 轮':'安排出兵顺序'}</h2>
-      <span>参战老蒋 ${s.leaders}　／　剩余虎群 ${s.count}</span></div>
+      <span>指挥官 ${s.leaders}　／　剩余虎群 ${s.count}</span></div>
       ${stage(s)}
       <div class="command-body">
       ${s.between&&!s.done?`<div class="returning"><b>第 ${s.turn+1} 轮</b><span>${s.active?'回队计数已清零，可重新安排出兵顺序。':'失去微操资格，转为自动战斗'}</span></div>`:''}
@@ -130,7 +130,7 @@ TwentyWar.ui.commandView = (() => {
         const leaving=s.queue.filter(x=>selected.has(x.id))
         if(!leaving.length)return
         if(leaving.length===s.queue.length)return alert(t('请至少保留一个出兵单位，或选择撤退并结算。'))
-        const warning=leaving.filter(x=>x.cardId==='lao').length===s.leaders?'\n'+t('失去微操资格，转为自动战斗'):''
+        const warning=leaving.filter(x=>x.leader).length===s.leaders?'\n'+t('失去微操资格，转为自动战斗'):''
         if(!confirm(t('确认撤出所选单位？本场不能返回，其他单位继续作战。')+'\n'+leaving.map(x=>t(x.name)).join(', ')+warning))return
         engine.withdraw([...selected])
         selected.clear()

@@ -4,11 +4,11 @@ TwentyWar.ui.overview = (() => {
   const {money} = TwentyWar.systems.economy
   const {cardArt} = TwentyWar.ui.cardArt
 
-  function overviewView(p,config,a,btn){
+  function overviewView(p,config,a,btn,developer){
     const units=p.cards.filter(c=>unit(a,c))
     const ready=deployed(p,a)
     const losses=units.filter(c=>c.hp!==null&&c.hp<c.stats.hp)
-    const recipes=Object.keys(a.items).filter(id=>a.items[id].recipe)
+    const recipes=Object.keys(a.items).filter(id=>a.permits(p,a.items[id],'craft',developer))
     const gold=money(p.gold.quantity*p.gold.unitPrice)
     const link=id=>btn(id+' →','page',id)
     const row=(label,value)=>`<div class="line"><span>${label}</span><b>${value}</b></div>`

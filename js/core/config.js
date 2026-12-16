@@ -11,7 +11,7 @@ TwentyWar.core.config = (() => {
     for(const [id,item] of Object.entries(cards.items)){
       if(!item.recipe&&(!Number.isFinite(item.price)||item.price<0))throw Error("卡价配置错误 "+id)
       if(item.recipe)for(const [part,n] of Object.entries(item.recipe)){
-        const back=item.returns[part]
+        const back=item.returns?.[part]
         if(!cards.items[part]||!Number.isSafeInteger(n)||n<=0||!Number.isSafeInteger(back)||back<0||back>n)throw Error("配方配置错误 "+id)
       }
     }
@@ -27,7 +27,9 @@ TwentyWar.core.config = (() => {
       new Set(modes.map(m=>m.id)).size!==modes.length||
       modes.some((m,i)=>m.id==="skip"||!Number.isFinite(m.factor)||m.factor<=(modes[i-1]?.factor??0)))throw Error("挑战难度配置错误")
     if(!['weightedScore','rawTigerKills'].includes(ranking.sortBy))throw Error('排名配置错误')
-    validateCombat(combat)
+    TwentyWar.systems.abilities.validate(cards,TwentyWar.data.pool,regions,events)
+    validateCombat(combat,cards.items)
+    TwentyWar.systems.exploration.validate(regions)
     checkRegions({regions,tigers,combat})
     return {economy,cards,regions,events,tigers,combat,ranking,logistics}
   }

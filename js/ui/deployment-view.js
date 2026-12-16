@@ -40,7 +40,7 @@ TwentyWar.ui.deploymentView = (() => {
     if(!unit(a,c))return ''
     if(c.reserve)return '留守'
     if(!available(p,c)||!a.allowed(p,c))return '不可出战'
-    if(a.def(c).type==='载具'&&c.cardId!=='dogcart'&&
+    if(a.def(c).type==='载具'&&!a.def(c).abilities.independentCombat&&
       (!a.ready(p,c)||!a.crew(p,c).some(x=>available(p,x))))return '待乘员'
     return '出战'
   }

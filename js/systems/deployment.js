@@ -8,9 +8,9 @@ TwentyWar.systems.deployment = (() => {
   function deployed(p,a,personnel=eligible(p,a).map(x=>x.instanceId)){
     const people=new Set(personnel)
     return p.cards.filter(x=>{
-      if(x.reserve||!available(p,x))return false
+      if(x.reserve||!available(p,x)||!a.allowed(p,x))return false
       if(a.person(x))return people.has(x.instanceId)
-      return a.def(x).type==='动物'||x.cardId==='dogcart'||
+      return (a.def(x).abilities.independentCombat??(a.def(x).type==='动物'))||
         (a.def(x).seats&&a.ready(p,x)&&a.crew(p,x).some(y=>people.has(y.instanceId)))
     })
   }

@@ -11,11 +11,11 @@ TwentyWar.systems.command = (() => {
   // Map estimate. Opening detention and friendly fire are resolved before the final check.
   function commanders(p,a){
     const team=deployed(p,a)
-    return team.filter(x=>x.cardId==='lao'&&x.hp!==0&&!team.some(v=>v.cardId==='tank'&&v.instanceId===x.vehicleId)).length
+    return team.filter(x=>a.def(x).abilities.command&&x.hp!==0&&!team.some(v=>a.def(v).abilities.crewCommandEnabled===false&&v.instanceId===x.vehicleId)).length
   }
 
-  function commandQueue({allies,enemies,able,exposed,stats,strike,record,label,pick,withdrawn=new Set()}){
-    const leaders=()=>allies.filter(x=>x.cardId==='lao'&&able(x)).length
+  function commandQueue({leader,allies,enemies,able,exposed,stats,strike,record,label,pick,withdrawn=new Set()}){
+    const leaders=()=>allies.filter(leader).length
     let master=allies.filter(able),between=false
     let formation=master.slice(),waiting=formation.slice(),opponents=enemies.slice()
     let active=true,started=false,pending=null,current=null,last=null,allyTurn=true
@@ -98,7 +98,7 @@ TwentyWar.systems.command = (() => {
     }
     function card(x){
       const attributes=stats(x)
-      return {id:x.instanceId,cardId:x.cardId,name:label(x),hp:x.hp,max:x.stats.hp,
+      return {id:x.instanceId,cardId:x.cardId,leader:!!leader(x),name:label(x),hp:x.hp,max:x.stats.hp,
         stats:attributes,speed:attributes.speed,credits:credits.get(x)??null}
     }
     const tiger=x=>({type:x.tigerTypeId,name:label(x),hp:x.currentHp,stats:{...x.actualStats}})

@@ -15,30 +15,48 @@ TwentyWar.systems.army = (() => {
     const name=c=>def(c).name+' #'+code(c)
     const customNames=p=>p.eventHistory.filter(e=>e.action==='rename')
     const person=c=>def(c).type==='人物'
-    const allowed=(p,c)=>!def(c).regions||def(c).regions.includes(p.selectedRegionId)
+    const {capacity,enabled,recovery}=TwentyWar.systems.support
+    const {grant,choices,convert,total}=TwentyWar.systems.conversion
+    const {permits}=TwentyWar.systems.abilities
+    const slots=c=>({...options.slots,...def(c).equipment?.slots})
+    const compatible=(host,item)=>{
+      const d=def(host),e=def(item)
+      const match=(keys,x)=>keys?.some(k=>k===x.id||x.tags.includes(k))
+      return match(d.equipment?.accepts,e)&&match(e.equipment?.hosts,d)
+    }
+    const allowed=(p,c)=>{
+      const r=def(c).restrictions,id=p.selectedRegionId
+      return (!r.regionTags||r.regionTags.some(k=>config.regions[id]?.tags.includes(k)))&&(!r.deploymentRegions||r.deploymentRegions.includes(id))&&!r.excludedRegions?.includes(id)
+        &&(!r.environment||r.environment.includes(config.regions[id]?.battleEnvironment))
+    }
     const get=(p,id)=>p.cards.find(c=>c.instanceId===id)
     const crew=(p,c)=>p.cards.filter(x=>x.vehicleId===c.instanceId)
     const owner=(p,c)=>p.cards.find(x=>x.equipmentIds.includes(c.instanceId))
-    const seats=(p,c)=>def(c).seats+(c.equipmentIds.length?items[def(c).attachment].extra:0)
+    const seats=(p,c)=>def(c).seats+c.equipmentIds.reduce((n,id)=>n+(def(get(p,id)).extra??0),0)
     const ready=(p,c)=>crew(p,c).filter(x=>available(p,x)&&allowed(p,x)).length>=(def(c).min??0)
-    const limit=p=>p.cards.filter(c=>['lao','tyson'].includes(c.cardId)).length
+    const limit=(p,pool)=>capacity(p,def,pool)
     const needsSupport=c=>!!c&&c.isAlive&&unit({def},c)&&c.hp>0&&c.hp<c.stats.hp
-    const support=(p,c)=>p.cards.filter(x=>x.cardId==='mei').indexOf(c)<limit(p)
+    const helper=c=>!!(def(c).abilities.heal||def(c).abilities.repair)
+    const support=(p,c)=>helper(c)&&enabled(p,c,def)
+    const canSupport=(p,c,dest)=>!!recovery(p,c,dest,api)
     const price=(p,id)=>items[id].recipe?
       Object.entries(items[id].recipe).reduce((sum,[key,count])=>sum+price(p,key)*count,0):
       p.prices[id]??items[id].price
-    const sale=(p,c)=>person(c)?0:money(depreciated(p,c,config,price)*options.saleRatio)
-    const barter=(p,c)=>p.crisisRound&&config.economy.prototype.barterTypes.includes(def(c).type)?
+    const sale=(p,c)=>person(c)?money(price(p,c.cardId)*(def(c).economy.dismissRefund??0)):
+      money(depreciated(p,c,config,price)*(def(c).economy.saleRatio??options.saleRatio))
+    const barter=(p,c)=>p.crisisRound&&(def(c).economy.barterEligible??config.economy.prototype.barterTypes.includes(def(c).type))?
       money(price(p,c.cardId)*config.economy.prototype.barterRatio):null
     const materials=(p,id)=>Object.entries(items[id].recipe).flatMap(([key,count])=>
-      p.cards.filter(c=>c.cardId===key&&!owner(p,c)&&!crew(p,c).length).slice(0,count))
+      p.cards.filter(c=>c.cardId===key&&!owner(p,c)&&!crew(p,c).length&&!c.equipmentIds.length&&!c.vehicleId).slice(0,count))
     const required=id=>Object.values(items[id].recipe).reduce((a,b)=>a+b,0)
     function validate(p){
       validateEconomy(p,config)
       validateAutomation(p,config)
       TwentyWar.systems.zoos.validate(p,config)
-      check(natural(p.nextId)&&p.nextId>0&&natural(p.conversions)&&validPrice(p.cash))
+      check(natural(p.nextId)&&p.nextId>0&&p.conversions&&typeof p.conversions==='object'&&!Array.isArray(p.conversions)&&Object.values(p.conversions).every(natural)&&validPrice(p.cash))
       check(p.selectedRegionId===null||typeof p.selectedRegionId==='string'&&config.regions[p.selectedRegionId]?.selectable)
+      check(p.pool?.id&&natural(p.pool.version)&&p.pool.entries&&Object.entries(p.pool.entries).every(([id,e])=>
+        items[id]&&['active','rotated','craftOnly','experimental','hidden'].includes(e?.status)&&typeof e.craft==='boolean'))
       check(p.prices&&typeof p.prices==='object'&&!Array.isArray(p.prices))
       for(const [id,value] of Object.entries(p.prices))check(Object.hasOwn(items,id)&&validPrice(value))
       const used=new Set(),latest=new Map()
@@ -55,10 +73,10 @@ TwentyWar.systems.army = (() => {
         check(c.callSign===latest.get(c.instanceId)&&
           (c.callSign===undefined||unit({def},c))&&!used.has(String(c.instanceId)),'单位编号冲突')
         check(Array.isArray(c.equipmentIds)&&natural(c.acquiredRound)&&c.acquiredRound>0&&c.acquiredRound<=p.currentRound)
-        if(nested)check(!c.vehicleId&&!c.equipmentIds.length&&!def(c).recipe)
+        if(nested)check(!c.vehicleId&&!c.equipmentIds.length)
         if(c.vehicleId!==null){
           const v=get(p,c.vehicleId)
-          check(person(c)&&allowed(p,c)&&v&&def(v)?.seats,'乘员或区域无效')
+          check(person(c)&&allowed(p,c)&&v&&def(v)?.seats&&allowed(p,v),'乘员或区域无效')
         }
         const counts={}
         for(const ref of c.equipmentIds){
@@ -67,7 +85,7 @@ TwentyWar.systems.army = (() => {
           assigned.add(ref)
           const type=def(item)?.type
           counts[type]=(counts[type]??0)+1
-          check(person(c)?counts[type]<=options.slots[type]:def(c).attachment===item.cardId&&counts[type]===1,'装备槽不匹配或已满')
+          check(person(c)?counts[type]<=slots(c)[type]:compatible(c,item)&&counts[type]===1,'装备槽不匹配或已满')
         }
         if(def(c).seats)check(crew(p,c).length<=seats(p,c)+(def(c).over??0),'载员已满，请先下车')
         if(def(c).recipe){
@@ -78,11 +96,11 @@ TwentyWar.systems.army = (() => {
       }
       for(const c of p.cards)inspect(c)
       validateDeployment(p,{get})
-      if(!options.keepExcess)check(p.cards.filter(c=>c.cardId==='mei').length<=limit(p),'美龄超编')
+      if(!options.keepExcess)check(p.cards.every(x=>enabled(p,x,def)),'美龄超编')
     }
 
     // Work on a copy so failed validation also rolls back changes to linked cards.
-    function apply(source,action,id,target,draw){
+    function apply(source,action,id,target,draw,developer=false){
       const p=structuredClone(source)
       if(action==='rules')changeRules(p,structuredClone(id))
       else if(action==='manualDeployment'){
@@ -90,7 +108,7 @@ TwentyWar.systems.army = (() => {
         p.logistics.auto=false
       }else if(action==='deployment')setDeployment(p,{def},id)
       else if(action==='batch')batch(p,id)
-      else change(p,action,id,target,draw)
+      else change(p,action,id,target,draw,developer)
       validate(p)
       if(action==='region'&&id&&id!==source.selectedRegionId){
         const team=p.logistics.auto?deployForRegion(p,api,config):p
@@ -129,7 +147,7 @@ TwentyWar.systems.army = (() => {
       for(const card of cards)change(p,op==='dismiss'?'sell':op,card.instanceId,target)
     }
 
-    function change(p,action,id,target,draw){
+    function change(p,action,id,target,draw,developer){
       let details={}
       check(!p.result||action==='convert','本回合已结算')
       check(!p.challenge,'请先在战略地图中撤销原备战')
@@ -140,7 +158,7 @@ TwentyWar.systems.army = (() => {
         const used=new Set(customNames(p).map(e=>e.target))
         while(used.has(String(p.nextId)))p.nextId++
         p.cards.push({instanceId:p.nextId++,cardId,acquiredRound:p.currentRound,
-          hp:null,stats:items[cardId].attack===undefined?{}:{attack:items[cardId].attack},
+          hp:null,stats:items[cardId].type==='人物'&&items[cardId].combat.baseStats.attack===0?{attack:0}:{},
           condition:'healthy',equipmentIds:[],vehicleId:null,statusEffects:[],
           isAlive:true,disabledUntilRound:null,...extra})
       }
@@ -155,15 +173,15 @@ TwentyWar.systems.army = (() => {
       }else if(action==='region'){
         check(id===null||typeof id==='string'&&TwentyWar.systems.zoos.open(p,config.regions[id]))
         p.selectedRegionId=id
-        for(const card of p.cards)if(!allowed(p,card))card.vehicleId=null
+        for(const card of p.cards)if(!allowed(p,card)||card.vehicleId&&!allowed(p,get(p,card.vehicleId)))card.vehicleId=null
       }else if(action==='buy'){
-        check(Object.hasOwn(items,id)&&!items[id].recipe)
+        check(Object.hasOwn(items,id)&&permits(p,items[id],'buy',developer))
         const cost=price(p,id)
         check(validPrice(cost)&&p.cash>=cost,'余额不足')
         p.cash-=cost
         add(id)
       }else if(action==='craft'){
-        check(Object.hasOwn(items,id)&&items[id].recipe)
+        check(Object.hasOwn(items,id)&&permits(p,items[id],'craft',developer))
         const parts=materials(p,id)
         check(parts.length===required(id),'空闲材料不足')
         parts.forEach(remove)
@@ -181,12 +199,13 @@ TwentyWar.systems.army = (() => {
             break
           }
           case 'dose': {
-            check(c.cardId==='dose'&&dest&&person(dest)&&available(p,dest)&&allowed(p,dest)&&!dest.doseEffect,'本回合无法对该人物使用')
+            check(TwentyWar.systems.consumables.canUse(def(c),dest,def)&&available(p,dest)&&allowed(p,dest),'本回合无法对该人物使用')
             const state=doseState(p,c,config)
             check(state.stage!=='expired','已失效')
             const roll=state.risk?checkedRoll(draw):null
-            dest.doseEffect=state.risk&&roll<state.risk?'adverse':'boost'
-            details={effect:dest.doseEffect,risk:state.risk,roll}
+            const effect=state.risk&&roll<state.risk?'adverse':'boost'
+            TwentyWar.systems.consumables.use(p,def(c),dest,effect)
+            details={effect,risk:state.risk,roll}
             remove(c)
             break
           }
@@ -196,7 +215,8 @@ TwentyWar.systems.army = (() => {
             remove(c)
             break
           case 'sell':
-            check(c.cardId!=='dose'||doseState(p,c,config).stage==='fresh','超过保质期，禁止出售')
+            check(def(c).economy.sellable!==false)
+            check(!def(c).abilities.consumable||doseState(p,c,config).stage==='fresh','超过保质期，禁止出售')
             p.cash+=sale(p,c)
             remove(c)
             break
@@ -221,31 +241,30 @@ TwentyWar.systems.army = (() => {
             c.vehicleId=null
             break
           case 'split': {
-            check(def(c).recipe&&!crew(p,c).length,'请先让乘员下车')
+            check(def(c).recipe&&def(c).crafting.splittable!==false&&!crew(p,c).length,'请先让乘员下车')
             const remaining={...def(c).returns}
             remove(c)
             p.cards.push(...c.parts.filter(x=>remaining[x.cardId]-- > 0))
             break
           }
           case 'heal': {
-            const s=config.combat.support
-            check(c.cardId==='mei'&&support(p,c)&&available(p,c)&&(c.supportUses??0)<s.uses,'没有可用辅助次数')
             check(needsSupport(dest),'无需治疗或维修')
-            dest.hp=Math.min(dest.stats.hp,dest.hp+(def(dest).type==='载具'?s.repair:s.heal))
+            const action=recovery(p,c,dest,api)
+            check(action,'没有可用辅助次数')
+            const {counter,v}=action
+            dest.hp=Math.min(dest.stats.hp,dest.hp+(v.amount??Math.round(v.ratio*dest.stats.hp)))
             if(dest.hp===dest.stats.hp)dest.condition='healthy'
-            c.supportUses=(c.supportUses??0)+1
+            c[counter]=(c[counter]??0)+1
             break
           }
           case 'death':
             check(person(c))
-            if(c.cardId==='lao')p.conversions++
+            details={cardId:c.cardId,acquiredRound:c.acquiredRound,code:code(c)}
+            grant(p,def(c))
             remove(c)
             break
           case 'convert':
-            check(c.cardId==='young'&&p.conversions>0,'没有可用转化额度')
-            p.conversions--
-            p.cash+=price(p,c.cardId)
-            c.cardId='lao'
+            convert(p,c,api,target,draw)
             break
           default:throw Error('未知操作')
         }
@@ -253,7 +272,7 @@ TwentyWar.systems.army = (() => {
       p.cash=money(p.cash)
       p.eventHistory.push({round:p.currentRound,action,id,target:target??null,delta:money(p.cash-balance),balance:p.cash,...details})
     }
-    const api={apply,ready,validate,items,def,code,name,person,allowed,get,crew,owner,seats,limit,support,needsSupport,price,sale,barter,materials,required}
+    const api={slots,compatible,helper,choices:(p,c)=>choices(p,c,api),total,permits,apply,ready,validate,items,def,code,name,person,allowed,get,crew,owner,seats,limit,support,canSupport,needsSupport,price,sale,barter,materials,required}
     return api
   }
 

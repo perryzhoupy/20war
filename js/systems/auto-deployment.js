@@ -18,15 +18,15 @@ TwentyWar.systems.autoDeployment = (() => {
       let reason
       if(!available(p,c)||!a.allowed(p,c)||c.hp===0)reason='不可出战'
       else if(policy.respectReserves&&c.reserve)reason='保留原留守'
-      else if(policy.keepMei&&c.cardId==='mei')reason='保留美龄'
-      else if(!policy.allowTank&&c.cardId==='tank')reason='排除虎式坦克'
+      else if(policy.keepMei&&a.helper(c))reason='保留辅助单位'
+      else if(!policy.allowTank&&a.def(c).abilities.crewProtection)reason='排除防护载具'
       if(reason)reasons.set(c,reason)
       return !reason
     })
     const people=candidates.filter(a.person)
     if(policy.preferHealthy)people.sort((x,y)=>health(y)-health(x))
-    const hold=people.filter(c=>c.cardId==='lao').reverse().slice(0,policy.keepLao)
-    for(const c of hold)reasons.set(c,'保留老蒋')
+    const hold=people.filter(c=>a.def(c).abilities.command).reverse().slice(0,policy.keepLao)
+    for(const c of hold)reasons.set(c,'保留指挥官')
     const chosen=people.filter(c=>!reasons.has(c))
     if(policy.maxPeople!==null)for(const c of chosen.splice(policy.maxPeople))reasons.set(c,'达到人数上限')
     for(const c of chosen)selected.add(c)
@@ -52,7 +52,7 @@ TwentyWar.systems.autoDeployment = (() => {
     // Satisfy start requirements before assigning spare seats.
     for(const v of mounts){
       const crew=crews.get(v)
-      const min=v.cardId==='dogcart'||a.def(v).type==='动物'?0:(a.def(v).min??1)
+      const min=(a.def(v).abilities.independentCombat??(a.def(v).type==='动物'))?0:(a.def(v).min??1)
       const need=min-crew.length
       if(need>0&&policy.fillCrew&&free().length>=need)board(v,need)
       if(crew.length<min){

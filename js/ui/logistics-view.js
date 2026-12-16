@@ -23,16 +23,16 @@ TwentyWar.ui.logisticsView = (() => {
     const {log}=p.logistics
     const policy=config.logistics
     const deploy=p.logistics.policy??policy.deployment
-    const switches={keepMei:'美龄留守',allowTank:'允许虎式坦克',fillCrew:'自动补充乘员',preferHealthy:'优先健康人员',respectReserves:'保留原留守'}
+    const switches={keepMei:'辅助单位留守',allowTank:'允许防护载具',fillCrew:'自动补充乘员',preferHealthy:'优先健康人员',respectReserves:'保留原留守'}
     return `<details class="logistics" ${expanded?'open':''}><summary>一键后勤　／　${p.logistics.auto?'自动部署':'手动部署'}</summary>
       <small>全队操作不受筛选限制。治疗与维修共享辅助次数。仅使用闲置装备，不采购、不出售。</small>
       <nav><label>辅助顺序 <select name="priority"><option value="ratio">生命或耐久比例最低</option>
         <option value="missing" ${(p.logistics.support?.order??policy.supportOrder)==='missing'?'selected':''}>缺失值最高</option></select></label>
-        <label>保留美龄 <input type="number" min="0" step="1" name="keep" value="${p.logistics.support?.keep??policy.reserveSupport}"></label></nav>
+        <label>保留辅助单位 <input type="number" min="0" step="1" name="keep" value="${p.logistics.support?.keep??policy.reserveSupport}"></label></nav>
       <nav>${['heal','repair','equip'].map(id=>`<button data-plan="${id}">${labels[id]}</button>`).join('')}</nav>
       <fieldset><legend>部署策略</legend>
       <small>按全队重新编组，尽量保留原乘员，不超载。开启自动部署后，每次切换到新区时执行，可在开战前手动调整。</small>
-      <nav><label>保留老蒋 <input name="keepLao" type="number" min="0" value="${deploy.keepLao}"></label>
+      <nav><label>保留指挥官 <input name="keepLao" type="number" min="0" value="${deploy.keepLao}"></label>
       <label>出战人数上限 <input name="maxPeople" type="number" min="0" placeholder="不限" value="${deploy.maxPeople??''}"></label></nav>
       <nav>${Object.entries(switches).map(([key,label])=>`<label><input type="checkbox" name="${key}" ${deploy[key]?'checked':''}> ${label}</label>`).join('')}</nav>
       <nav>${p.logistics.auto?'':'<button data-plan="deploy">预览单次部署</button>'}<button data-plan="auto">预览自动部署</button>
