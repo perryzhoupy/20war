@@ -1,0 +1,30 @@
+TwentyWar.data.regionTexts['fr'].chronicle = {
+  "events": "Événements",
+  "memorial": "Mémorial",
+  "bio": "Biographie",
+  "service": "États de service",
+  "joined": "Tour d’entrée",
+  "turns": "Tours de service",
+  "wounds": "Combats avec dégâts",
+  "care": "Soins ou réparations",
+  "times": "Occurrences",
+  "partial": "Les anciens rapports sont parfois incomplets",
+  "empty": "Aucune perte",
+  "closure": "Fermeture du zoo",
+  "rebuild": "Reconstruction du zoo",
+  "detention": "Détention initiale",
+  "closureText": "Le zoo local ferme après le combat.",
+  "rebuildText": "Chaque zoo a sa chance par tour. La crise la réduit.",
+  "detentionText": "En Mongolie, des personnes peuvent être détenues avant la bataille et ne pas y participer.",
+  "related": "Liens",
+  "frequency": "Nombre de combats",
+  "from": "Dès le tour",
+  "fallen": "Tour de perte",
+  "people": {
+    "lao": "Tchang Kaï-chek dirigea l’académie de Whampoa en 1924.",
+    "mei": "Song Meiling épousa Tchang Kaï-chek en 1927. En 1943, elle sollicita le soutien du Congrès américain pour la Chine.",
+    "young": "Chiang Ching-kuo, fils de Tchang Kaï-chek, rentra d’URSS en 1937.",
+    "tyson": "Lin Sen présida le gouvernement national de fin 1931 à sa mort à Chongqing en 1943.",
+    "cho": "Tchoïbalsan devint chef du gouvernement mongol en 1939. Proche de l’URSS, il participa à la direction des purges politiques."
+  }
+}
