@@ -33,6 +33,9 @@ TwentyWar.core.saveManager = (() => {
       || !Array.isArray(game.roundHistory)||!Array.isArray(p?.cards)||!Array.isArray(p.eventHistory)
       || !Number.isSafeInteger(p.currentRound)||p.currentRound<1||!Number.isFinite(p.cash)||p.cash<0
       || p.cash>Number.MAX_SAFE_INTEGER) throw Error('存档结构或余额无效')
+    if(game.cheated!==undefined&&typeof game.cheated!=='boolean'||
+      p.consoleBudget!==undefined&&(!game.cheated||!Number.isSafeInteger(p.consoleBudget)||p.consoleBudget<0))
+      throw Error('控制台存档字段无效')
     validateLogistics(p)
     validateAutomation(p)
     validateHistory(game)

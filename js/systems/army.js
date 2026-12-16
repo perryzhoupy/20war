@@ -147,27 +147,29 @@ TwentyWar.systems.army = (() => {
       for(const card of cards)change(p,op==='dismiss'?'sell':op,card.instanceId,target)
     }
 
+    function createCard(p,cardId,extra={},used=new Set(customNames(p).map(e=>e.target))){
+      // Numeric custom names reserve future default serials, even after loss.
+      while(used.has(String(p.nextId)))p.nextId++
+      return {instanceId:p.nextId++,cardId,acquiredRound:p.currentRound,
+        hp:null,stats:items[cardId].type==='人物'&&items[cardId].combat.baseStats.attack===0?{attack:0}:{},
+        condition:'healthy',equipmentIds:[],vehicleId:null,statusEffects:[],
+        isAlive:true,disabledUntilRound:null,...extra}
+    }
+    function removeCard(p,card){
+      const parent=owner(p,card)
+      if(parent)parent.equipmentIds=parent.equipmentIds.filter(n=>n!==card.instanceId)
+      for(const passenger of crew(p,card))passenger.vehicleId=null
+      p.cards.splice(p.cards.indexOf(card),1)
+    }
+
     function change(p,action,id,target,draw,developer){
       let details={}
       check(!p.result||action==='convert','本回合已结算')
       check(!p.challenge,'请先在战略地图中撤销原备战')
       const balance=p.cash
       const c=get(p,id),dest=get(p,target)
-      function add(cardId,extra={}){
-        // Numeric custom names reserve future default serials, even after loss.
-        const used=new Set(customNames(p).map(e=>e.target))
-        while(used.has(String(p.nextId)))p.nextId++
-        p.cards.push({instanceId:p.nextId++,cardId,acquiredRound:p.currentRound,
-          hp:null,stats:items[cardId].type==='人物'&&items[cardId].combat.baseStats.attack===0?{attack:0}:{},
-          condition:'healthy',equipmentIds:[],vehicleId:null,statusEffects:[],
-          isAlive:true,disabledUntilRound:null,...extra})
-      }
-      function remove(card){
-        const parent=owner(p,card)
-        if(parent)parent.equipmentIds=parent.equipmentIds.filter(n=>n!==card.instanceId)
-        for(const passenger of crew(p,card))passenger.vehicleId=null
-        p.cards.splice(p.cards.indexOf(card),1)
-      }
+      const add=(cardId,extra)=>p.cards.push(createCard(p,cardId,extra))
+      const remove=card=>removeCard(p,card)
       if(action==='goldBuy'||action==='goldSell'){
         details=tradeGold(p,action,id,config)
       }else if(action==='region'){
@@ -272,7 +274,7 @@ TwentyWar.systems.army = (() => {
       p.cash=money(p.cash)
       p.eventHistory.push({round:p.currentRound,action,id,target:target??null,delta:money(p.cash-balance),balance:p.cash,...details})
     }
-    const api={slots,compatible,helper,choices:(p,c)=>choices(p,c,api),total,permits,apply,ready,validate,items,def,code,name,person,allowed,get,crew,owner,seats,limit,support,canSupport,needsSupport,price,sale,barter,materials,required}
+    const api={createCard,removeCard,slots,compatible,helper,choices:(p,c)=>choices(p,c,api),total,permits,apply,ready,validate,items,def,code,name,person,allowed,get,crew,owner,seats,limit,support,canSupport,needsSupport,price,sale,barter,materials,required}
     return api
   }
 

@@ -1,0 +1,6 @@
+#telegraph{width:min(720px,92vw);padding:0;background:#102823;color:#e0eed6;border:1px solid #a99b65;border-radius:7px;box-shadow:0 16px 70px #0007;font:15px/1.65 Consolas,monospace}
+#telegraph::backdrop{background:#101d1c80}
+#telegraph header,#telegraph form{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#203e34;color:#f7d698}
+#telegraph pre{margin:0;height:min(42vh,380px);padding:16px;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;background:none;color:inherit;font:inherit}
+#telegraph button{color:#f7d698;background:transparent;border:1px solid #a99b65;padding:4px 10px;font:inherit}
+#telegraph input{flex:1;min-width:0;background:#102823;color:inherit;border:1px solid #789181;font:inherit;padding:5px}

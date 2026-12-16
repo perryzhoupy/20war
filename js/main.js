@@ -58,13 +58,26 @@
         ?TwentyWar.ui.financeView.betrayalNotice(next.playerState,config):''
       const count=state&&!changed?next.playerState.logistics.log.slice(state.playerState.logistics.log.length).filter(e=>e.rule).length:0
       state=next
+      el('rank').textContent=state.cheated?'作弊存档 · 不计排名':'本地排行'
       draw(state.playerState,state.settings.developer,changed?'总览':null)
       el('params').hidden=!state.settings.developer
       el('params').textContent=JSON.stringify({seed:state.rngSeed,...config},null,2)
       report((betrayal?betrayal+'　':'')+msg+(count?' · 已检查规则 '+count:''))
     }
     const commit=(next,msg)=>show(store.write(next),msg)
+    let resetTerminal
+    const settings=TwentyWar.data.console
+    if(settings?.console===true){
+      const script=document.createElement('script')
+      script.src='./console/console.js'
+      script.onload=()=>run(async()=>{
+        resetTerminal=await window.startTelegraph({config,rules,validate,read:()=>state,commit},settings)
+      })
+      script.onerror=()=>report('控制台加载失败')
+      document.head.append(script)
+    }
     function replace(next,msg){
+      resetTerminal?.()
       if(state&&state.gameId!==next.gameId)archive(localStorage,state)
       commit(next,msg)
     }
@@ -99,7 +112,7 @@
       }
     })
     bind('fresh',()=>{if(confirm(t('重新开始？本地榜单保留成绩，当前进度会被覆盖。')))replace(newGame(config),'新游戏已保存')})
-    bind('resume',()=>show(store.read()??newGame(config),'已读取进度'))
+    bind('resume',()=>{resetTerminal?.();show(store.read()??newGame(config),'已读取进度')})
     bind('save',()=>commit(state,'已保存'))
     bind('debug',()=>commit({...state,settings:{...state.settings,developer:!state.settings.developer}},'开发模式已切换'))
     bind('download',()=>{

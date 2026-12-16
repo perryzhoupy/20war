@@ -31,7 +31,7 @@ TwentyWar.ui.resultView = (() => {
       <details open><summary>战斗日志 · ${b.log.length} 条</summary><ol>${logs||'无可执行的攻击'}</ol></details>
       <small>战斗种子 ${b.seed} · 结算已自动保存。下一回合保留幸存者的生命与耐久。</small>
       ${converts?'<div>可选代际转化，剩余 '+a.total(p)+' · 未用额度跨回合保留。</div><nav>'+converts+'</nav>':''}
-      <button data-op="advance">结算并进入下一回合　预算 +¥${config.economy.budget}</button></article>`
+      <button data-op="advance">结算并进入下一回合　预算 +¥${(p.consoleBudget??config.economy.budget)}</button></article>`
   }
 
   return {resultView,convertButtons}

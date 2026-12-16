@@ -43,9 +43,9 @@ TwentyWar.systems.roundEconomy = (() => {
 
   function startEconomy(p,config,draw){
     const e=config.economy,o=e.prototype
-    const report={round:p.currentRound,action:'settlement',opening:p.cash,budget:e.budget,
+    const report={round:p.currentRound,action:'settlement',opening:p.cash,budget:p.consoleBudget??e.budget,
       oldPrices:{...p.prices},oldGold:p.gold.unitPrice,events:[],expired:[],recovered:[]}
-    p.cash=money(p.cash+e.budget)
+    p.cash=money(p.cash+report.budget)
     for(const card of p.cards){
       TwentyWar.systems.consumables.expire(p,card)
       if(card.disabledUntilRound!=null&&card.disabledUntilRound<p.currentRound){

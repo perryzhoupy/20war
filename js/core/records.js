@@ -41,7 +41,7 @@ TwentyWar.core.records = (() => {
     if(!Array.isArray(saved)||saved.some(r=>typeof r?.id!=='string'||typeof r.title!=='string'||
       !valid(r.rounds)||!valid(r.rawTigerKills)||!valid(r.weightedScore)))throw Error('本地排行榜数据无效')
     const rows=saved.filter(r=>r.id!==game.gameId)
-    if(game.roundHistory.length)rows.push(summary(game))
+    if(!game.cheated&&game.roundHistory.length)rows.push(summary(game))
     return rows.sort((a,b)=>b[sortBy]-a[sortBy])
   }
 

@@ -40,8 +40,8 @@ TwentyWar.systems.chronicle = (() => {
       }
     }
     for(const e of p.eventHistory){
-      if(e.action==='settlement'){
-        for(const event of e.events)if(Object.hasOwn(counts,event.id))counts[event.id]++
+      if(e.action==='settlement'||e.action==='consoleEvent'&&Array.isArray(e.events)){
+        for(const event of e.events)if(event&&Object.hasOwn(counts,event.id))counts[event.id]++
         counts.rebuild+=e.rebuiltZoos?.length??0
       }
       if(e.action==='heal')get(e.target).care++
