@@ -1,0 +1,30 @@
+TwentyWar.data.regionTexts['la'].chronicle = {
+  "events": "Eventus",
+  "memorial": "Memoria",
+  "bio": "Vita",
+  "service": "Militia",
+  "joined": "Initium",
+  "turns": "Orbes militiae",
+  "wounds": "Proelia cum damno",
+  "care": "Curae vel refectiones",
+  "times": "Numerus",
+  "partial": "Acta vetera interdum manca sunt",
+  "empty": "Nullae iacturae",
+  "closure": "Vivarium clausum",
+  "rebuild": "Vivarium refectum",
+  "detention": "Custodia",
+  "closureText": "Post pugnam vivarium loci clauditur.",
+  "rebuildText": "Singulis orbibus sors cuiusque vivarii separatim ducitur. In discrimine spes minuitur.",
+  "detentionText": "In Mongolia nonnulli ante pugnam retineri possunt neque pugnant.",
+  "related": "Nexus",
+  "frequency": "Proelia",
+  "from": "Ab orbe",
+  "fallen": "Orbis exitus",
+  "people": {
+    "lao": "Chiang Kai-shek anno 1924 academiae militaris Whampoa praefuit.",
+    "mei": "Soong Mei-ling anno 1927 Chiang Kai-shek nupsit. Anno 1943 apud Congressum Americanum auxilium Sinis petivit.",
+    "young": "Chiang Ching-kuo, filius Chiang Kai-shek, anno 1937 ex Unione Sovietica rediit.",
+    "tyson": "Lin Sen a fine anni 1931 gubernationi nationali praefuit. Anno 1943 in urbe Chongqing mortuus est.",
+    "cho": "Choibalsan anno 1939 gubernationi Mongoliae praepositus est. Cum Unione Sovietica coniunctus persecutionibus politicis praefuit."
+  }
+}
