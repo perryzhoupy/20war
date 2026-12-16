@@ -1,0 +1,30 @@
+TwentyWar.data.regionTexts['lzh-Hant'].chronicle = {
+  "events": "事變",
+  "memorial": "忠烈錄",
+  "bio": "小傳",
+  "service": "行狀",
+  "joined": "入伍之期",
+  "turns": "歷役",
+  "wounds": "負傷之役",
+  "care": "療治修復",
+  "times": "凡幾次",
+  "partial": "舊錄有闕，惟記可考者",
+  "empty": "尚無折損",
+  "closure": "園閉",
+  "rebuild": "復園",
+  "detention": "繫獄",
+  "closureText": "役畢，所在之園閉。",
+  "rebuildText": "各園每期各自卜復，幣亂則益難。",
+  "detentionText": "蒙古戰前，或有人被拘，不得與戰。",
+  "related": "相涉",
+  "frequency": "戰數",
+  "from": "始期",
+  "fallen": "歿期",
+  "people": {
+    "lao": "蔣介石，奉化人。民國十三年掌黃埔軍校，抗戰時總理軍事。",
+    "mei": "宋美齡，少學於美。民國十六年與蔣介石結褵。三十二年演說於美國國會，以求外援。",
+    "young": "蔣經國，介石子也。少遊學蘇聯，民國二十六年歸，後治贛南。",
+    "tyson": "林森，閩侯人。民國二十年末任國民政府主席，抗戰隨政府西遷，三十二年卒於重慶。",
+    "cho": "喬巴山，蒙古人。一九三九年起主蒙古政事，親近蘇聯，嘗大興肅清之獄。"
+  }
+}
