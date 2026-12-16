@@ -1,0 +1,30 @@
+TwentyWar.data.regionTexts['en'].chronicle = {
+  "events": "Events",
+  "memorial": "Memorial",
+  "bio": "Biography",
+  "service": "Service record",
+  "joined": "Joined on turn",
+  "turns": "Turns served",
+  "wounds": "Battles hurt or damaged",
+  "care": "Treatments or repairs",
+  "times": "Occurrences",
+  "partial": "Older reports may be incomplete",
+  "empty": "No losses recorded",
+  "closure": "Zoo closed",
+  "rebuild": "Zoo rebuilt",
+  "detention": "Opening detention",
+  "closureText": "The local zoo closes after battle settlement.",
+  "rebuildText": "Each closed zoo rolls separately each turn. The crisis reduces its chance.",
+  "detentionText": "At the start of a battle in Mongolia, some people may be detained and miss the fight.",
+  "related": "Related",
+  "frequency": "Battle count",
+  "from": "From turn",
+  "fallen": "Lost on turn",
+  "people": {
+    "lao": "Chiang Kai-shek led the Whampoa Military Academy from 1924.",
+    "mei": "Soong Mei-ling married Chiang Kai-shek in 1927. In 1943 she addressed the US Congress to rally support for China.",
+    "young": "Chiang Ching-kuo, Chiang Kai-shek’s son, returned from the Soviet Union in 1937.",
+    "tyson": "Lin Sen chaired the National Government from late 1931 until his death in Chongqing in 1943.",
+    "cho": "Khorloogiin Choibalsan became Mongolia’s premier in 1939. Closely aligned with the Soviet Union, he helped direct mass political purges."
+  }
+}
