@@ -9,6 +9,7 @@ TwentyWar.data['tigers'] = {
   "variation": "independent-rounded",
   "species": {
     "ordinary": {
+      "art": "tigers/ordinary",
       "name": "普通虎",
       "baseStats": {
         "hp": 100,
@@ -20,6 +21,7 @@ TwentyWar.data['tigers'] = {
       "provisional": true
     },
     "cub": {
+      "art": "tigers/cub",
       "name": "幼虎",
       "baseStats": {
         "hp": 50,
@@ -31,6 +33,7 @@ TwentyWar.data['tigers'] = {
       "provisional": true
     },
     "elder": {
+      "art": "tigers/elder",
       "name": "年迈虎",
       "baseStats": {
         "hp": 120,
@@ -42,6 +45,7 @@ TwentyWar.data['tigers'] = {
       "provisional": true
     },
     "hungry": {
+      "art": "tigers/hungry",
       "name": "饥饿虎",
       "baseStats": {
         "hp": 80,
@@ -53,6 +57,7 @@ TwentyWar.data['tigers'] = {
       "provisional": true
     },
     "strong": {
+      "art": "tigers/strong",
       "name": "健壮虎",
       "baseStats": {
         "hp": 200,
@@ -64,6 +69,7 @@ TwentyWar.data['tigers'] = {
       "provisional": true
     },
     "frenzied": {
+      "art": "tigers/frenzied",
       "name": "疯狂虎",
       "baseStats": {
         "hp": 100,
@@ -75,6 +81,7 @@ TwentyWar.data['tigers'] = {
       "provisional": true
     },
     "king": {
+      "art": "tigers/king",
       "name": "老虎王",
       "baseStats": {
         "hp": 250,
@@ -86,6 +93,7 @@ TwentyWar.data['tigers'] = {
       "provisional": true
     },
     "mutant": {
+      "art": "tigers/mutant",
       "name": "变异虎",
       "baseStats": {
         "hp": 400,
