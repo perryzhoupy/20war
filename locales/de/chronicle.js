@@ -1,0 +1,30 @@
+TwentyWar.data.regionTexts['de'].chronicle = {
+  "events": "Ereignisse",
+  "memorial": "Gedenkbuch",
+  "bio": "Biografie",
+  "service": "Dienstakte",
+  "joined": "Eintrittsrunde",
+  "turns": "Dienstrunden",
+  "wounds": "Kämpfe mit Schäden",
+  "care": "Behandlungen oder Reparaturen",
+  "times": "Häufigkeit",
+  "partial": "Ältere Berichte sind teils unvollständig",
+  "empty": "Keine Verluste",
+  "closure": "Zoo geschlossen",
+  "rebuild": "Zoo wieder aufgebaut",
+  "detention": "Festnahme",
+  "closureText": "Nach dem Kampf schließt der örtliche Zoo.",
+  "rebuildText": "Jeder Zoo hat pro Runde eine eigene Chance. Sie sinkt in der Krise.",
+  "detentionText": "In der Mongolei können Personen vor dem Kampf festgenommen werden und ausfallen.",
+  "related": "Verknüpft",
+  "frequency": "Kampfanzahl",
+  "from": "Ab Runde",
+  "fallen": "Verlustrunde",
+  "people": {
+    "lao": "Chiang Kai-shek leitete ab 1924 die Militärakademie Whampoa.",
+    "mei": "Soong Mei-ling heiratete 1927 Chiang Kai-shek. 1943 warb sie vor dem US-Kongress um Unterstützung für China.",
+    "young": "Chiang Ching-kuo, Sohn Chiang Kai-sheks, kehrte 1937 aus der Sowjetunion zurück.",
+    "tyson": "Lin Sen war von Ende 1931 bis zu seinem Tod 1943 in Chongqing Vorsitzender der Nationalregierung.",
+    "cho": "Tschoibalsan wurde 1939 mongolischer Ministerpräsident. Er war eng mit der Sowjetunion verbunden und an politischen Säuberungen beteiligt."
+  }
+}
