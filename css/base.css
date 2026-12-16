@@ -318,3 +318,50 @@ html:not(:lang(zh),:lang(lzh)) .versus span{max-width:100%}
   html:not(:lang(zh),:lang(lzh)) #region{width:100%}
   html:not(:lang(zh),:lang(lzh)) #panel .language{width:100%;justify-content:space-between}
 }
+
+/* Regional field guide */
+.book-tabs,.atlas-progress{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin:1rem 0}
+.book-tabs button{min-width:6em;font-weight:bold}
+.atlas-progress progress{max-width:46%;flex:1;accent-color:#315548;height:.7rem}
+.grid:has(.gazette){align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
+.gazette .plate{background-color:#f1ebd7;background-image:linear-gradient(#ac98661c 1px,transparent 1px),linear-gradient(90deg,#ac98661c 1px,transparent 1px);background-size:21px 21px;border:1px solid #d6cba8;padding:.75rem}
+.silhouette{display:block;width:100%;height:126px;filter:drop-shadow(1px 3px 1px #513d2520)}
+.gazette h3,.gazette p{margin:0}
+.gazette .summary{min-height:4.6em;font-size:.95rem}
+.gazette .terrain,.gazette a{color:#884524;font-size:.85rem}
+.gazette details{border-top:1px solid #d7c8a4;padding:.35rem 0;font-size:.92rem}
+.gazette summary{cursor:pointer;font-weight:600;color:#285244}
+.gazette details p{margin:.55rem 0}
+.gazette dl{display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin:.6em 0}
+.gazette dl div{background:#f2ecd9;padding:.35em .5em}
+.gazette dd{margin:0;font-weight:bold}
+.gazette[hidden]{display:none}
+.gazette button{margin-top:.4em}
+.atlas section p{font-size:.9rem;margin:.45rem 0 0}
+
+/* Exploration overlay and service records */
+.survey{border-bottom:1px solid #cbbf9f;padding:0 0 .65rem;margin-bottom:.6rem}
+.survey label{display:flex;align-items:center;gap:.45em;font-weight:bold;cursor:pointer}
+.survey input{accent-color:#315548;width:1.1em;height:1.1em}
+.survey-key{display:none}
+.surveying .survey-key{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;font-size:.82rem;margin-top:.45em}
+.survey-key i{display:inline-block;width:.8em;height:.8em;margin-right:.2em;border:1px solid #8d947e}
+.surveying .sheet #_聚焦顏色 [data-area]:not(:hover),.surveying .sheet #_聚焦顏色 [data-area]:not(:hover) *{fill:var(--visited)}
+.surveying .sheet #_聚焦顏色 .chosen[data-area]{stroke:#ac3927;stroke-width:2}
+.surveying .pins [data-area][style] .pin{fill:var(--visited);stroke:#993b26;stroke-width:1.4}
+.surveying .pins .closed .pin{stroke-dasharray:2 2}
+.surveying [data-city][data-visits]::after{content:' · ' attr(data-visits)}
+.life{border-top:1px solid #cbbf9f;margin:.45em 0;padding-top:.45em}
+.life summary{font-weight:bold;color:#315548;cursor:pointer}
+.life p{font-size:.92rem;line-height:1.6}
+.cross-links{display:flex;align-items:center;flex-wrap:wrap;gap:.35em;margin:.5em 0}
+.cross-links button{font-size:.85rem;padding:.25em .55em}
+article[data-entry]:focus{outline:2px solid #ab492f;outline-offset:2px}
+.memorial{border-top-color:#937848}
+.memorial svg{filter:sepia(.7)}
+.service{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:.55em 0}
+.service div{padding:.42em .6em;background:#eee8d6}
+.service dt{font-size:.8rem;overflow-wrap:anywhere}
+.service dd{font-weight:bold;margin:0;font-size:1.08rem}
+
+.report .detained-name { color: #676767; overflow-wrap: anywhere; }
